@@ -1,0 +1,17 @@
+#pragma once
+
+#include <string_view>
+
+namespace shortcut_actions {
+struct Script {
+    const char* name;
+    std::string_view contents;
+};
+constexpr Script modules[] = {
+        {"tablet_actions", R"xojLua(@script_tablet_actions@)xojLua"},
+        {"tablet_accels", R"xojLua(@script_tablet_accels@)xojLua"},
+        {"tablet_library", R"xojLua(@script_tablet_library@)xojLua"},
+        {"tablet_settings", R"xojLua(@script_tablet_settings@)xojLua"},
+};
+constexpr std::string_view main = R"xojLua(@script_main@)xojLua";
+}

@@ -1,0 +1,99 @@
+"""Build only. This script never runs the installer, application or uninstaller."""
+import argparse, hashlib, os, re, shutil, subprocess, sys
+from pathlib import Path
+
+# This is the dependency set of the verified local MSYS2 codec build.
+CODECS=('libheif.dll','libaom.dll','libdav1d-7.dll','libde265-0.dll','libkvazaar-7.dll',
+        'libopenh264-8.dll','libopenjph-0.33.dll','librav1e.dll','libSvtAv1Enc-4.dll',
+        'libx264-165.dll','libx265-217.dll','libcryptopp.dll')
+LICENSES=('libheif','aom','dav1d','libde265','kvazaar','openh264','openjph','rav1e','svt-av1','crypto++')
+
+def write(path,rows):
+    path.write_text('\n'.join(rows)+'\n',encoding='utf-8-sig',newline='\r\n')
+def tree(folder,prefix=''):
+    return sorted(prefix+f.relative_to(folder).as_posix().replace('/','\\') for f in folder.rglob('*') if f.is_file())
+def q(n):
+    if (any(x in n for x in ['"','*','?','$','\n','\r',':']) or '..' in n.split('\\') or n.startswith('\\')):
+        raise ValueError('Unsupported path: '+n)
+    return '"$INSTDIR\\'+n+'"'
+def remove(names):
+    return ['IfFileExists '+q(n)+' 0 +2\nDelete '+q(n) for n in names]
+def main():
+    parser=argparse.ArgumentParser()
+    for key in ('source','build','runtime','defaults','makensis','output','scratch'):
+        parser.add_argument('--'+key,type=Path,required=True)
+    parser.add_argument('--codec-prefix',type=Path)
+    opt=parser.parse_args()
+    source,build,rt,defaults,exe,out,scratch=[getattr(opt,k).resolve() for k in ('source','build','runtime','defaults','makensis','output','scratch')]
+    if out.exists(): raise FileExistsError(out)
+    if any(p.is_symlink() or getattr(p,'is_junction',lambda:False)() for d in (rt,defaults) for p in d.rglob('*')):
+        raise ValueError("Unexpected link in package input.")
+    if scratch.exists() and any(scratch.iterdir()):raise ValueError("Choose a new, empty scratch folder.")
+    scratch.mkdir(parents=True,exist_ok=True)
+    out.parent.mkdir(parents=True,exist_ok=True)
+    if scratch.is_relative_to(rt) or scratch.is_relative_to(defaults):raise ValueError("Do not build inside payload.")
+    payload=scratch/'payload'
+    payload.mkdir()
+    for part in ('bin','share','lib','licenses'):
+        for p in (rt/part).rglob('*'):
+            if not p.is_file():continue
+            if p.name.lower().endswith(('.dll.a','.pdb','.lib','.bak','.tmp','.log')):continue
+            if p.name.lower() in ('gtk3-demo.exe','xournalpp.exe','xournalpp-wrapper.exe','xournalpp-personal.exe'):continue
+            if p.name.lower().startswith('gtk3-demo') and p.suffix.lower()=='.png':continue
+            if opt.codec_prefix and p.name.lower() in {n.lower() for n in CODECS}:continue
+            if opt.codec_prefix and p.name.lower()=='libpixbufloader-heif.dll':continue
+            target=payload/p.relative_to(rt)
+            target.parent.mkdir(parents=True,exist_ok=True)
+            if os.environ.get('XPP_LINK_WORKFILES')=='1':
+                os.link(p,target)
+            else:shutil.copy2(p,target)
+    if opt.codec_prefix:
+        prefix=opt.codec_prefix.resolve()
+        for n in CODECS:shutil.copy2(prefix/'bin'/n,payload/'bin'/n)
+        module='lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-heif.dll'
+        shutil.copy2(prefix/module,payload/module)
+        for group in LICENSES:
+            directory=prefix/'share/licenses'/group
+            for p in directory.iterdir():
+                if p.is_file():
+                    target=payload/'licenses'/group/p.name
+                    target.parent.mkdir(parents=True,exist_ok=True)
+                    if not target.exists():shutil.copy2(p,target)
+        write(payload/'licenses'/'components.txt',[
+          'HEIF/AVIF dependencies from the local MSYS2 MinGW64 runtime.',
+          'See the individual license folders. x264 and x265 use GPL v2 (see LICENSE.txt in the application directory).',
+          *CODECS])
+    for dll in CODECS:
+        if not (payload/'bin'/dll).is_file():raise FileNotFoundError(dll)
+    for old,new in [('xournalpp.exe','xournalpp.exe'),('xournalpp-wrapper.exe','XournalPP-Personal.exe')]:
+        shutil.copy2(build/old,payload/'bin'/new)
+    shutil.copy2(source/'LICENSE',payload/'LICENSE.txt')
+    shutil.copy2(source/'AUTHORS',payload/'AUTHORS.txt')
+    for test in ['bin/libgtk-3-0.dll','share/xournalpp/ui/about.glade','share/xournalpp/palettes/xournal.gpl','share/xournalpp/resources/default_template.tex']:
+        if not (payload/test).is_file(): raise FileNotFoundError(test)
+    if not (defaults/'settings.xml').is_file():raise FileNotFoundError(defaults/'settings.xml')
+    main_files=tree(payload)
+    presets=tree(defaults,'personal-defaults\\')
+    names=main_files+presets
+    if len(set(n.casefold() for n in names))!=len(names):raise ValueError('Duplicate files')
+    if max(map(len,names))>117:raise ValueError('Review directory length policy')
+    dirs={str(d) for n in names for d in Path(n).parents if str(d)!='.'}
+    write(scratch/'guard.nsh',['!insertmacro GuardFolder "'+p+'"' for p in sorted(dirs,key=lambda p:(p.count('\\'),p))])
+    write(scratch/'files.nsh',remove(main_files))
+    write(scratch/'presets.nsh',remove(presets))
+    folders=[]
+    for p in sorted(dirs,key=lambda p:(-p.count('\\'),p)):
+        if p.startswith('personal-defaults'):
+            folders.append('StrCmp $SettingsChosen 1 0 +2')
+        folders.append('RMDir '+q(p))
+    write(scratch/'folders.nsh',folders)
+    size=sum(p.stat().st_size for d in [payload,defaults] for p in d.rglob('*') if p.is_file())
+    flags=dict(SOURCE=source,APPICON=build/'src/win32/xournalpp.ico',PAYLOAD=payload,
+               DEFAULTS=defaults,GENERATED=scratch,OUTPUT_INSTALLER_FILE=out,SIZE_KIB=(size+1023)//1024)
+    proj=source/'windows-setup'/'xournalpp.nsi'
+    command=[str(exe),'/NOCONFIG','/NOCD','/INPUTCHARSET','UTF8','/OUTPUTCHARSET','UTF8','/V3',
+             *['/D'+k+'='+str(v) for k,v in flags.items()],str(proj)]
+    print('files',len(main_files),len(presets),'folders',len(dirs),'size',size,flush=True)
+    subprocess.run(command,check=True,cwd=scratch)
+    print('Built',out.name,out.stat().st_size,hashlib.sha256(out.read_bytes()).hexdigest(),flush=True)
+if __name__=='__main__':main()

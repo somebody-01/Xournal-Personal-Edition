@@ -1,0 +1,240 @@
+#include "ActionDatabase.h"
+
+#include <type_traits>
+#include <utility>
+
+#include <gobject/gsignal.h>
+
+#include "control/Control.h"
+#include "gui/MainWindow.h"
+#include "gui/dialog/GoodnotesImportDialog.h"
+#include "util/GVariantTemplate.h"
+#include "util/XojMsgBox.h"
+#include "util/safe_casts.h"  // for to_underlying Todo(cpp20) remove
+
+#include "ActionProperties.h"
+
+#ifdef DEBUG_ACTION_DB
+#define START_ROW "   * " << std::left << std::setw(30) << std::boolalpha << Action_toString(a)
+#endif
+
+template <Action a, class U = void>
+struct InitiallyEnabled {
+    static inline void setup(ActionDatabase* db, Control*) { db->enableAction(a, true); }
+};
+template <Action a>
+struct InitiallyEnabled<a, std::void_t<decltype(&ActionProperties<a>::initiallyEnabled)>> {
+    static inline void setup(ActionDatabase* db, Control* ctrl) {
+        db->enableAction(a, ActionProperties<a>::initiallyEnabled(ctrl));
+    }
+};
+
+
+class ActionDatabase::Populator {
+    /// Choose the right action namespace
+    template <Action a, class U = void>
+    struct ActionNamespace {
+        static constexpr auto ACTION_NAMESPACE = "win.";
+        static void addToActionMap(ActionDatabase* db) {
+            g_action_map_add_action(G_ACTION_MAP(db->win), G_ACTION(db->gActions[a].get()));
+        }
+    };
+    template <Action a>
+    struct ActionNamespace<
+            a, std::enable_if_t<std::is_same_v<typename ActionProperties<a>::app_namespace, std::true_type>, void>> {
+        static constexpr auto ACTION_NAMESPACE = "app.";
+        static void addToActionMap(ActionDatabase* db) {
+            g_action_map_add_action(G_ACTION_MAP(gtk_window_get_application(GTK_WINDOW(db->win))),
+                                    G_ACTION(db->gActions[a].get()));
+        }
+    };
+
+    /**
+     * Accelerators<a>::setup(ctrl); will setup the accelerators listed in ActionProperties<a>::accelerators (if any)
+     */
+    template <Action a, class U = void>
+    struct Accelerators {
+        static inline void setup(Control*) {}
+    };
+    template <Action a>
+    struct Accelerators<a, std::void_t<decltype(&ActionProperties<a>::accelerators)>> {
+        static_assert(std::is_array_v<decltype(ActionProperties<a>::accelerators)>);
+        static_assert(
+                std::is_same_v<std::remove_extent_t<decltype(ActionProperties<a>::accelerators)>, const char* const>);
+        static_assert(
+                ActionProperties<a>::accelerators[std::extent_v<decltype(ActionProperties<a>::accelerators)> - 1] ==
+                        nullptr,
+                "ActionProperties<a>::accelerators must be null terminated");
+
+        static inline void setup(Control* ctrl) {
+            // Todo(cpp20) constexpr this concatenation
+            std::string fullActionName = ActionNamespace<a>::ACTION_NAMESPACE;
+            fullActionName += Action_toString(a);
+            gtk_application_set_accels_for_action(GTK_APPLICATION(gtk_window_get_application(ctrl->getGtkWindow())),
+                                                  fullActionName.c_str(), ActionProperties<a>::accelerators);
+        }
+    };
+
+    template <Action a>
+    static inline void finishSetup(ActionDatabase* db, const char* signal) {
+        db->signalIds[a] = g_signal_connect(G_OBJECT(db->gActions[a].get()), signal,
+                                            G_CALLBACK(ActionProperties<a>::callback), db->control);
+        ActionNamespace<a>::addToActionMap(db);
+        // g_action_map_add_action(G_ACTION_MAP(db->win), G_ACTION(db->gActions[a].get()));
+        Accelerators<a>::setup(db->control);
+        InitiallyEnabled<a>::setup(db, db->control);
+    }
+
+    // Actions without state or parameter
+    template <Action a, std::enable_if_t<!has_param<a>() && !has_state<a>(), bool> = true>
+    static void assign(ActionDatabase* db) {
+
+        ACTIONDB_PRINT_DEBUG(START_ROW << " |               |            |");
+
+        db->gActions[a].reset(g_simple_action_new(Action_toString(a), nullptr), xoj::util::adopt);
+
+        finishSetup<a>(db, "activate");
+    }
+
+    // Actions with parameter but no state
+    template <Action a, std::enable_if_t<has_param<a>() && !has_state<a>(), bool> = true>
+    static void assign(ActionDatabase* db) {
+
+        ACTIONDB_PRINT_DEBUG(START_ROW << " |               | type = \""
+                                       << (const char*)gVariantType<typename ActionProperties<a>::parameter_type>()
+                                       << "\" |");
+
+        db->gActions[a].reset(
+                g_simple_action_new(Action_toString(a), gVariantType<typename ActionProperties<a>::parameter_type>()),
+                xoj::util::adopt);
+
+        finishSetup<a>(db, "activate");
+    }
+
+    // Actions with a state but no parameter
+    template <Action a, std::enable_if_t<!has_param<a>() && has_state<a>(), bool> = true>
+    static void assign(ActionDatabase* db) {
+
+        ACTIONDB_PRINT_DEBUG(START_ROW << " | \""
+                                       << (const char*)gVariantType<typename ActionProperties<a>::state_type>()
+                                       << "\" = " << std::setw(7) << ActionProperties<a>::initialState(db->control)
+                                       << " |            |");
+
+        db->gActions[a].reset(g_simple_action_new_stateful(Action_toString(a), nullptr,
+                                                           makeGVariant<typename ActionProperties<a>::state_type>(
+                                                                   ActionProperties<a>::initialState(db->control))),
+                              xoj::util::adopt);
+
+        finishSetup<a>(db, "change-state");
+    }
+
+    // Actions with both state and parameter (with matching type)
+    template <Action a, std::enable_if_t<has_param<a>() && has_state<a>(), bool> = true>
+    static void assign(ActionDatabase* db) {
+        static_assert(
+                std::is_same_v<typename ActionProperties<a>::state_type, typename ActionProperties<a>::parameter_type>);
+
+        ACTIONDB_PRINT_DEBUG(
+                START_ROW << " | \"" << (const char*)gVariantType<typename ActionProperties<a>::state_type>()
+                          << "\" = " << std::setw(7) << ActionProperties<a>::initialState(db->control) << " | type = \""
+                          << (const char*)gVariantType<typename ActionProperties<a>::state_type>() << "\" |");
+
+        db->gActions[a].reset(g_simple_action_new_stateful(Action_toString(a),
+                                                           gVariantType<typename ActionProperties<a>::state_type>(),
+                                                           makeGVariant<typename ActionProperties<a>::state_type>(
+                                                                   ActionProperties<a>::initialState(db->control))),
+                              xoj::util::adopt);
+
+        finishSetup<a>(db, "change-state");
+    }
+
+    template <size_t... As>
+    static void populateImpl(std::index_sequence<As...>, ActionDatabase* db) {
+        ((assign<static_cast<Action>(As)>(db)), ...);
+    }
+
+
+public:
+    static void populate(ActionDatabase* db);
+};
+
+void ActionDatabase::Populator::populate(ActionDatabase* db) {
+    ACTIONDB_PRINT_DEBUG("Populating ActionDatabase:");
+    ACTIONDB_PRINT_DEBUG("        ACTION NAME:                |  STATE INIT   | PARAM TYPE |");
+
+    populateImpl(std::make_index_sequence<xoj::to_underlying(Action::ENUMERATOR_COUNT)>(), db);
+}
+
+ActionDatabase::ActionDatabase(Control* control):
+        control(control), win(GTK_APPLICATION_WINDOW(control->getWindow()->getWindow())) {
+    Populator::populate(this);
+    g_object_add_weak_pointer(G_OBJECT(win), reinterpret_cast<gpointer*>(&win));
+    auto* importAction = g_simple_action_new("import-goodnotes-pdf", nullptr);
+    g_signal_connect(importAction, "activate", G_CALLBACK(+[](GSimpleAction*, GVariant*, Control* ctrl) {
+        askToImportGoodnotesPdf(ctrl);
+    }), control);
+    g_object_bind_property(gActions[Action::ANNOTATE_PDF].get(), "enabled", importAction, "enabled", G_BINDING_SYNC_CREATE);
+    g_action_map_add_action(G_ACTION_MAP(win), G_ACTION(importAction));
+    g_object_unref(importAction);
+
+    // User-initiated release notes only. Opening the app never contacts GitHub.
+    auto* updateAction = g_simple_action_new("check-for-updates", nullptr);
+    g_signal_connect(updateAction, "activate", G_CALLBACK(+[](GSimpleAction*, GVariant*, Control* ctrl) {
+        XojMsgBox::openURL(ctrl->getGtkWindow(), "https://github.com/somebody-01/Xournal-Personal-Edition/releases");
+    }), control);
+    g_action_map_add_action(G_ACTION_MAP(win), G_ACTION(updateAction));
+    g_object_unref(updateAction);
+}
+
+ActionDatabase::~ActionDatabase() {
+    if (win) {
+        g_object_remove_weak_pointer(G_OBJECT(win), reinterpret_cast<gpointer*>(&win));
+        auto* importAction = g_action_map_lookup_action(G_ACTION_MAP(win), "import-goodnotes-pdf");
+        if (importAction) {
+            g_signal_handlers_disconnect_by_data(importAction, control);
+        }
+        g_action_map_remove_action(G_ACTION_MAP(win), "import-goodnotes-pdf");
+        auto* updateAction = g_action_map_lookup_action(G_ACTION_MAP(win), "check-for-updates");
+        if (updateAction) {
+            g_signal_handlers_disconnect_by_data(updateAction, control);
+        }
+        g_action_map_remove_action(G_ACTION_MAP(win), "check-for-updates");
+    }
+    auto sig = signalIds.begin();
+    for (auto& a: gActions) {
+        /**
+         * The GAction's might still be referenced elsewhere (e.g. by the GtkApplicationWindow), so we need to
+         * disconnect the signals in case a callback is called and the Control instance has been destroyed
+         */
+        g_signal_handler_disconnect(a.get(), *sig++);
+    }
+}
+
+
+void ActionDatabase::enableAction(Action action, bool enable) {
+    xoj_assert(gActions[action]);
+    g_simple_action_set_enabled(gActions[action].get(), enable);
+    ACTIONDB_PRINT_DEBUG((enable ? "Enabling Action \"" : "Disabling Action\"") << Action_toString(action) << "\"");
+}
+
+auto ActionDatabase::getAction(Action a) const -> ActionRef { return gActions[a]; }
+
+bool ActionDatabase::isActionEnabled(Action a) const {
+    xoj_assert(gActions[a]);
+    return g_action_get_enabled(G_ACTION(gActions[a].get()));
+}
+
+void ActionDatabase::disableAll() {
+    for (auto&& a: gActions) {
+        g_simple_action_set_enabled(a.get(), false);
+    }
+}
+
+template <size_t... As>
+static void resetEnableStatusImpl(std::index_sequence<As...>, ActionDatabase* db, Control* ctrl) {
+    ((InitiallyEnabled<static_cast<Action>(As)>::setup(db, ctrl)), ...);
+}
+
+void ActionDatabase::resetEnableStatus() {
+    resetEnableStatusImpl(std::make_index_sequence<xoj::to_underlying(Action::ENUMERATOR_COUNT)>(), this, control);
+}

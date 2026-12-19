@@ -1,0 +1,42 @@
+"""Offline rebuild using the matching package solely as a 7-Zip archive."""
+from pathlib import Path
+import os, sys, subprocess, argparse, hashlib
+def main():
+    cli=argparse.ArgumentParser()
+    for k in ('setup','mingw','nsis','work'):
+        cli.add_argument('--'+k,type=Path,required=True)
+    cli.add_argument('--seven',type=Path,default=Path('C:/Program Files/7-Zip/7z.exe'))
+    cli.add_argument('--jobs',type=int,default=6)
+    args=cli.parse_args()
+    source=Path(__file__).resolve().parents[1]
+    setup=args.setup.resolve()
+    mingw=args.mingw.resolve()
+    root=args.work.resolve()
+    nsis=args.nsis.resolve()
+    seven=args.seven.resolve()
+    cmake=mingw/'bin/cmake.exe'
+    ninja=mingw/'bin/ninja.exe'
+    for f in [setup,seven,nsis,cmake,ninja,mingw/'bin/g++.exe']:
+        if not f.is_file():raise FileNotFoundError(f)
+    with setup.open('rb') as stream:
+        if hashlib.file_digest(stream,'sha256').hexdigest()!='2d2091fa41ed8f06c083bb1d1463f19b13f93f4e8ead12a168f6539cc917d7eb':raise ValueError('Use the matching Personal setup in this release.')
+    root.mkdir(parents=True,exist_ok=False)
+    env=os.environ.copy()
+    env['PATH']=os.pathsep.join([str(mingw/'bin'),str(mingw.parent/'usr/bin'),str(Path(env['WINDIR'])/'System32'),env['WINDIR']])
+    env.update(MSYSTEM='MINGW64',LANG='C.UTF-8',MSYS2_ARG_CONV_EXCL='*',
+               PKG_CONFIG_PATH=os.pathsep.join([str(mingw/'lib/pkgconfig'),str(mingw/'share/pkgconfig')]),
+               PKG_CONFIG_SYSTEM_INCLUDE_PATH=str(mingw/'include'),PKG_CONFIG_SYSTEM_LIBRARY_PATH=str(mingw/'lib'))
+    env['TMP']=env['TEMP']=str(root/'tmp')
+    (root/'tmp').mkdir()
+    def run(*cmd):subprocess.run([str(c) for c in cmd],env=env,check=True,cwd=root)
+    rt=root/'dependencies'
+    run(seven,'x','-o'+str(rt),setup,'bin\\*','lib\\*','share\\*','licenses\\*','personal-defaults\\*','-r','-bd','-aos')
+    b=root/'build'
+    run(cmake,'-G','Ninja','-S',source,'-B',b,'-DENABLE_GTEST=OFF','-DENABLE_CPPTRACE=OFF',
+        '-DCMAKE_BUILD_TYPE=Release',f'-DCMAKE_CXX_FLAGS_RELEASE=-O1 -DNDEBUG -ffile-prefix-map={source.as_posix()}=. -ffile-prefix-map={root.as_posix()}=. -ffile-prefix-map={mingw.parent.as_posix()}=/msys64',f'-DCMAKE_C_FLAGS_RELEASE=-O1 -DNDEBUG -ffile-prefix-map={source.as_posix()}=. -ffile-prefix-map={root.as_posix()}=. -ffile-prefix-map={mingw.parent.as_posix()}=/msys64',
+        '-DFETCHCONTENT_FULLY_DISCONNECTED=ON','-DCMAKE_DISABLE_FIND_PACKAGE_Git=TRUE','-DCMAKE_INSTALL_PREFIX=C:/XournalPersonal')
+    run(ninja,'-C',b,'-j',args.jobs,'xournalpp','xournalpp-wrapper')
+    run(sys.executable,'-I','-B',source/'windows-setup/make_personal.py','--source',source,'--build',b,
+        '--runtime',rt,'--defaults',rt/'personal-defaults','--makensis',nsis,'--scratch',root/'scratch',
+        '--output',root/'Xournal++-Personal-Rebuilt-x64.exe')
+if __name__=='__main__':main()
