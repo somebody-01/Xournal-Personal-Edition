@@ -22,6 +22,9 @@
 #include <libintl.h>      // for bindtextdomain, textdomain
 
 #include "control/RecentManager.h"           // for RecentManager
+#ifdef _WIN32
+#include "control/PersonalUpdate.h"
+#endif
 #include "control/jobs/BaseExportJob.h"      // for ExportBackgroundType
 #include "control/jobs/XournalScheduler.h"   // for XournalScheduler
 #include "control/settings/LatexSettings.h"  // for LatexSettings
@@ -499,6 +502,9 @@ void on_startup(GApplication* application, XMPtr app_data) {
                 // This fixes it, see #405
                 Util::execInUiThread([ctrl]() { ctrl->getWindow()->getXournal()->layoutPages(); });
                 gtk_application_add_window(app, ctrl->getGtkWindow());
+#ifdef _WIN32
+                xoj::personal::scheduleUpdateCheck(ctrl->getGtkWindow());
+#endif
             });
 }
 

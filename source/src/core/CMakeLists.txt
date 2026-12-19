@@ -25,4 +25,9 @@ target_link_libraries(xournalpp-core
         PUBLIC xoj::defaults xoj::external_modules
         )
 target_include_directories(xournalpp-core PUBLIC ${xournalpp_include_dirs})
+if(WIN32)
+    # Link the local static parser. No extra runtime DLL or fetched dependencies.
+    find_package(jsoncpp CONFIG REQUIRED)
+    target_link_libraries(xournalpp-core PRIVATE jsoncpp_static winhttp)
+endif()
 add_library(xoj::core ALIAS xournalpp-core)

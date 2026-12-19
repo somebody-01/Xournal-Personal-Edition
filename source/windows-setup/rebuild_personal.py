@@ -1,4 +1,4 @@
-"""Offline rebuild using the matching package solely as a 7-Zip archive."""
+"""Offline rebuild using the matching installer archive. Requires mingw-w64-x86_64-jsoncpp."""
 from pathlib import Path
 import os, sys, subprocess, argparse, hashlib
 def main():
@@ -19,7 +19,7 @@ def main():
     for f in [setup,seven,nsis,cmake,ninja,mingw/'bin/g++.exe']:
         if not f.is_file():raise FileNotFoundError(f)
     with setup.open('rb') as stream:
-        if hashlib.file_digest(stream,'sha256').hexdigest()!='2d2091fa41ed8f06c083bb1d1463f19b13f93f4e8ead12a168f6539cc917d7eb':raise ValueError('Use the matching Personal setup in this release.')
+        if hashlib.file_digest(stream,'sha256').hexdigest()!='f6d81991b1b5c119f71a59140cc1d75784a69eda1b50fdbb46155298d40f60b3':raise ValueError('Use the matching Personal setup in this release.')
     root.mkdir(parents=True,exist_ok=False)
     env=os.environ.copy()
     env['PATH']=os.pathsep.join([str(mingw/'bin'),str(mingw.parent/'usr/bin'),str(Path(env['WINDIR'])/'System32'),env['WINDIR']])

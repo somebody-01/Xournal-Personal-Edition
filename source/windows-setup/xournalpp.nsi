@@ -16,7 +16,7 @@ ShowUninstDetails show
 !include "FileFunc.nsh"
 !include "Sections.nsh"
 !define PRODUCT "Xournal++ Personal"
-!define VER "v1.0.0"
+!define VER "v1.0.1"
 !define RELEASE "2026-12-20"
 !define KEY "Software\XournalPP-Personal"
 !define ARP "Software\Microsoft\Windows\CurrentVersion\Uninstall\XournalPP-Personal"
@@ -35,11 +35,11 @@ ShowUninstDetails show
 Name "${PRODUCT} ${VER}"
 OutFile "${OUTPUT_INSTALLER_FILE}"
 BrandingText "Xournal++ Personal   /   ${VER}   /   ${RELEASE}"
-VIProductVersion "1.0.0.0"
+VIProductVersion "1.0.1.0"
 VIAddVersionKey "ProductName" "${PRODUCT}"
 VIAddVersionKey "FileDescription" "${PRODUCT} ${VER} 安装程序 · ${RELEASE}"
 VIAddVersionKey "ProductVersion" "${VER}"
-VIAddVersionKey "FileVersion" "1.0.0.0"
+VIAddVersionKey "FileVersion" "1.0.1.0"
 VIAddVersionKey "LegalCopyright" "Xournal++ contributors · GPL"
 Var StartMenuFolder
 Var SettingsChosen

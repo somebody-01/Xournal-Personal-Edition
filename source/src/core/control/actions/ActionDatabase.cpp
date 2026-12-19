@@ -177,7 +177,7 @@ ActionDatabase::ActionDatabase(Control* control):
     g_action_map_add_action(G_ACTION_MAP(win), G_ACTION(importAction));
     g_object_unref(importAction);
 
-    // User-initiated release notes only. Opening the app never contacts GitHub.
+    // The manual command opens the releases page independently of the daily check.
     auto* updateAction = g_simple_action_new("check-for-updates", nullptr);
     g_signal_connect(updateAction, "activate", G_CALLBACK(+[](GSimpleAction*, GVariant*, Control* ctrl) {
         XojMsgBox::openURL(ctrl->getGtkWindow(), "https://github.com/somebody-01/Xournal-Personal-Edition/releases");

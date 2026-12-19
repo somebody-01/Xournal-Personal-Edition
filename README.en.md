@@ -1,8 +1,8 @@
 [简体中文](README.md) · **English**
 
-# Xournal++ Personal Edition v1.0.0
+# Xournal++ Personal Edition v1.0.1
 
-**[Download the Windows x64 installer](https://github.com/somebody-01/Xournal-Personal-Edition/releases/download/v1.0.0/Xournal-Personal-Edition-v1.0.0-Setup-x64.exe)**
+**[Download the Windows x64 installer](https://github.com/somebody-01/Xournal-Personal-Edition/releases/download/v1.0.1/Xournal-Personal-Edition-v1.0.1-Setup-x64.exe)**
 
 I built this personal edition on top of the official [Xournal++ 1.3.8 release](https://github.com/xournalpp/xournalpp/releases/tag/v1.3.8) to bring several of my favorite Goodnotes workflows to Windows. I can edit text, move images and erase handwriting after importing a handout, then switch between my favorite pens and colors with a single shortcut.
 
@@ -41,6 +41,10 @@ The medium pen on the toolbar is 0.73 mm. The red pen shortcut stores its own 0.
 
 ## Updates and removal
 
-Choose **Help → 检查更新** (Check for updates) to open the [releases page](https://github.com/somebody-01/Xournal-Personal-Edition/releases) and download a version yourself. The app does not check for updates at launch.
+Starting with v1.0.1, the app checks GitHub for stable releases in the background at startup, at most once per user per day. A prompt appears only for a newer version with a matching download. Confirming opens the download in your browser. Nothing is installed automatically. You can dismiss the prompt or work offline.
+
+Choose **Help → 检查更新** (Check for updates) to open the [releases page](https://github.com/somebody-01/Xournal-Personal-Edition/releases) and download a version yourself.
 
 To uninstall, save your notes, close the app and remove **Xournal++ Personal** under **Windows Settings → Apps → Installed apps**. Your notebooks and personal settings stay in place.
+
+Upgrade from v1.0.0 manually. On Windows, download the new installer, close the app and uninstall the previous NSIS version before running the new installer.

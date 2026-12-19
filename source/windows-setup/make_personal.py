@@ -69,6 +69,9 @@ def main():
         shutil.copy2(build/old,payload/'bin'/new)
     shutil.copy2(source/'LICENSE',payload/'LICENSE.txt')
     shutil.copy2(source/'AUTHORS',payload/'AUTHORS.txt')
+    json_license=payload/'licenses/jsoncpp/LICENSE'
+    json_license.parent.mkdir(parents=True,exist_ok=True)
+    shutil.copy2(source/'third-party/jsoncpp/LICENSE',json_license)
     for test in ['bin/libgtk-3-0.dll','share/xournalpp/ui/about.glade','share/xournalpp/palettes/xournal.gpl','share/xournalpp/resources/default_template.tex']:
         if not (payload/test).is_file(): raise FileNotFoundError(test)
     if not (defaults/'settings.xml').is_file():raise FileNotFoundError(defaults/'settings.xml')
