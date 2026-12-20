@@ -1,6 +1,6 @@
 # Xournal++ 个人版 · 更新日志
 
-[English](#english)
+[English](#english) · [发布流程](RELEASING.md) · [Release process](RELEASING.md#english)
 
 ## [v1.0.2](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.2) · 2026-12-20
 
