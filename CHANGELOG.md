@@ -2,6 +2,12 @@
 
 [English](#english) · [发布流程](RELEASING.md) · [Release process](RELEASING.md#english)
 
+## [v1.0.3](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.3) · 2026-12-21
+
+- 每次启动个人版主窗口，都会在后台检查一次 GitHub 正式版。当天再次打开也能收到新版提示。
+- 确认后才会打开浏览器下载。命令行导出不弹提示，笔记和个人预设的处理方式保持不变。
+- 修复 Windows 安装向导在目标文件夹尚未创建时可能提示“无法解析安装路径”的问题。
+
 ## [v1.0.2](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.2) · 2026-12-20
 
 新的个人预设不再附带 ShapeLibrary。保留右侧工具栏、六个快捷动作和自定义笔宽。升级时沿用已有设置和插件。
@@ -24,6 +30,12 @@
 ## English
 
 **Xournal++ Personal Edition · Changelog**
+
+### [v1.0.3](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.3) · 2026-12-21
+
+- Each launch of the personal edition checks GitHub for a stable update in the background, even if you opened it earlier the same day.
+- Confirm the prompt to download in your browser. Command-line exports stay quiet. Notebook and preset handling are unchanged.
+- Fixed a Windows installer error when the selected destination folder did not yet exist.
 
 ### [v1.0.2](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.2) · 2026-12-20
 

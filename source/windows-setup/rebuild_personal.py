@@ -19,7 +19,7 @@ def main():
     for f in [setup,seven,nsis,cmake,ninja,mingw/'bin/g++.exe']:
         if not f.is_file():raise FileNotFoundError(f)
     with setup.open('rb') as stream:
-        if hashlib.file_digest(stream,'sha256').hexdigest()!='58f1465cd8de3489b198c415102ab325768a9398b7cf68f982016ec2e0047297':raise ValueError('Use the matching Personal setup in this release.')
+        if hashlib.file_digest(stream,'sha256').hexdigest()!='f59237e9cb7308979a2e67c333f5846fe765c6fd69ea36af1b2d2f58ff6d0cfd':raise ValueError('Use the matching Personal setup in this release.')
     root.mkdir(parents=True,exist_ok=False)
     env=os.environ.copy()
     env['PATH']=os.pathsep.join([str(mingw/'bin'),str(mingw.parent/'usr/bin'),str(Path(env['WINDIR'])/'System32'),env['WINDIR']])

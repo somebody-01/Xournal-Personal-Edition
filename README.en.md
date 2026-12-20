@@ -1,8 +1,8 @@
 [简体中文](README.md) · **English**
 
-# Xournal++ Personal Edition v1.0.2
+# Xournal++ Personal Edition v1.0.3
 
-**[Download the Windows x64 installer](https://github.com/somebody-01/Xournal-Personal-Edition/releases/download/v1.0.2/Xournal-Personal-Edition-v1.0.2-Setup-x64.exe)**
+**[Download the Windows x64 installer](https://github.com/somebody-01/Xournal-Personal-Edition/releases/download/v1.0.3/Xournal-Personal-Edition-v1.0.3-Setup-x64.exe)**
 
 I built this personal edition on top of the official [Xournal++ 1.3.8 release](https://github.com/xournalpp/xournalpp/releases/tag/v1.3.8) to bring several of my favorite Goodnotes workflows to Windows. I can edit text, move images and erase handwriting after importing a handout, then switch between my favorite pens and colors with a single shortcut.
 
@@ -10,7 +10,7 @@ I built this personal edition on top of the official [Xournal++ 1.3.8 release](h
 
 Run the installer and choose an empty folder of its own. Leave **个人预设** (personal presets) selected to start with a Simplified Chinese interface, a right-hand toolbar, custom tool widths and the six shortcuts below. Open **Xournal++ Personal** from the Start menu.
 
-You can keep the official edition installed. The two editions keep separate settings. New profiles in v1.0.2 no longer include ShapeLibrary. Upgrading keeps your existing settings and plugins.
+You can keep the official edition installed. The two editions keep separate settings. Since v1.0.2, new profiles have omitted ShapeLibrary. Upgrading keeps your existing settings and plugins.
 
 ## Keep editing your Goodnotes notes on Windows
 
@@ -41,7 +41,7 @@ The medium pen on the toolbar is 0.73 mm. The red pen shortcut stores its own 0.
 
 ## Updates and removal
 
-Starting with v1.0.1, the app checks GitHub for stable releases in the background at startup, at most once per user per day. A prompt appears only for a newer version with a matching download. Confirming opens the download in your browser. Nothing is installed automatically. You can dismiss the prompt or work offline.
+Every time you open the app, it checks GitHub for a new stable release in the background. A prompt appears only for a newer version with a matching download. Confirming opens the download in your browser. Nothing is installed automatically. You can dismiss the prompt or work offline.
 
 Choose **Help → 检查更新** (Check for updates) to open the [releases page](https://github.com/somebody-01/Xournal-Personal-Edition/releases) and download a version yourself.
 

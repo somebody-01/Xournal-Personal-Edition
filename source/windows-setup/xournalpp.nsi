@@ -1,6 +1,6 @@
 ﻿; Xournal++ Personal for Windows, based on Xournal++ v1.3.8 windows-setup/xournalpp.nsi
 ; Copyright The Xournal++ Team and contributors. GPL-2.0-or-later.
-; 2026-12-20: separate identity, settings, per-scope keys and manifest-based removal.
+; 2026-12-21: separate identity, settings, per-scope keys and manifest-based removal.
 Unicode true
 ManifestDPIAware true
 ManifestSupportedOS all
@@ -16,8 +16,8 @@ ShowUninstDetails show
 !include "FileFunc.nsh"
 !include "Sections.nsh"
 !define PRODUCT "Xournal++ Personal"
-!define VER "v1.0.2"
-!define RELEASE "2026-12-20"
+!define VER "v1.0.3"
+!define RELEASE "2026-12-21"
 !define KEY "Software\XournalPP-Personal"
 !define ARP "Software\Microsoft\Windows\CurrentVersion\Uninstall\XournalPP-Personal"
 !define APPID "XournalPP.Personal"
@@ -35,11 +35,11 @@ ShowUninstDetails show
 Name "${PRODUCT} ${VER}"
 OutFile "${OUTPUT_INSTALLER_FILE}"
 BrandingText "Xournal++ Personal   /   ${VER}   /   ${RELEASE}"
-VIProductVersion "1.0.2.0"
+VIProductVersion "1.0.3.0"
 VIAddVersionKey "ProductName" "${PRODUCT}"
 VIAddVersionKey "FileDescription" "${PRODUCT} ${VER} 安装程序 · ${RELEASE}"
 VIAddVersionKey "ProductVersion" "${VER}"
-VIAddVersionKey "FileVersion" "1.0.2.0"
+VIAddVersionKey "FileVersion" "1.0.3.0"
 VIAddVersionKey "LegalCopyright" "Xournal++ contributors · GPL"
 Var StartMenuFolder
 Var SettingsChosen
@@ -187,7 +187,20 @@ Function ValidateDestination
         StrCpy $Invalid "安装路径需为本机子目录且不超过 135 个字符，以便完整写入运行库。"
         Return
     ${EndIf}
-    GetFullPathName $0 "$INSTDIR"
+    ; Resolve a local path even when the last directory does not exist yet.
+    ; NSIS GetFullPathName also requests the long name, which needs an existing path.
+    StrCpy $0 "$INSTDIR"
+    StrCpy $1 $0 2 1
+    StrCmp $1 ":\" +3
+    StrCpy $Invalid "请选择本机磁盘上的绝对路径。"
+    Return
+    System::Call 'kernel32::GetFullPathNameW(w r0, i ${NSIS_MAX_STRLEN}, w .r1, p 0)i.r2'
+    ${If} $2 < 4
+    ${OrIf} $2 >= ${NSIS_MAX_STRLEN}
+        StrCpy $Invalid "无法解析安装路径。"
+        Return
+    ${EndIf}
+    StrCpy $0 $1
     StrLen $1 $0
     ${If} $1 < 4
     ${OrIf} $1 > 135

@@ -4,8 +4,6 @@
 
 #include <array>
 #include <charconv>
-#include <cstdio>
-#include <filesystem>
 #include <memory>
 #include <new>
 #include <optional>
@@ -16,7 +14,6 @@
 #include <json/json.h>
 
 #include "config.h"
-#include "util/PathUtil.h"
 #include "util/XojMsgBox.h"
 
 #include <windows.h>
@@ -33,52 +30,11 @@ constexpr ULONGLONG REQUEST_LIMIT_MS = 15000;
 
 using Version = std::array<unsigned, 3>;
 using WebHandle = std::unique_ptr<void, decltype(&WinHttpCloseHandle)>;
-using FileHandle = std::unique_ptr<void, decltype(&CloseHandle)>;
 
 struct Update {
     std::string tag;
     std::string download;
 };
-
-// The handle is exclusive across processes. Never contact GitHub when the
-// marker cannot be persisted, even if an earlier request was unsuccessful.
-bool claimLocalDay() {
-    const auto dir = Util::getConfigFolder();
-    if (!dir.is_absolute()) {
-        return false;
-    }
-    std::filesystem::create_directories(dir);
-    const auto path = dir / "update-check.date";
-    HANDLE raw = CreateFileW(path.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_ALWAYS,
-                             FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_WRITE_THROUGH, nullptr);
-    if (raw == INVALID_HANDLE_VALUE) {
-        return false;
-    }
-    FileHandle marker(raw, CloseHandle);
-    BY_HANDLE_FILE_INFORMATION info{};
-    if (!GetFileInformationByHandle(marker.get(), &info) || info.nNumberOfLinks != 1 ||
-        (info.dwFileAttributes & (FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DIRECTORY)) ||
-        info.nFileSizeHigh != 0 || info.nFileSizeLow > 8) {
-        return false;
-    }
-
-    SYSTEMTIME date{};
-    GetLocalTime(&date);
-    char today[9]{};
-    if (std::snprintf(today, sizeof(today), "%04u%02u%02u", unsigned(date.wYear), unsigned(date.wMonth),
-                      unsigned(date.wDay)) != 8) {
-        return false;
-    }
-    char previous[9]{};
-    DWORD count = 0;
-    if (!ReadFile(marker.get(), previous, 8, &count, nullptr) || count != info.nFileSizeLow ||
-        (count == 8 && std::string_view(previous, 8) >= today)) {
-        return false;
-    }
-    LARGE_INTEGER zero{};
-    return SetFilePointerEx(marker.get(), zero, nullptr, FILE_BEGIN) &&
-           WriteFile(marker.get(), today, 8, &count, nullptr) && count == 8 && FlushFileBuffers(marker.get());
-}
 
 // Accept exactly three canonical unsigned decimal components. Reject signs,
 // whitespace, suffixes, overflow, embedded NULs and extra components.
@@ -146,9 +102,6 @@ std::unique_ptr<Update> findUpdate(const std::string& body) {
 }
 
 std::unique_ptr<Update> checkLatest() {
-    if (!claimLocalDay()) {
-        return {};
-    }
     const ULONGLONG start = GetTickCount64();
     WebHandle session(WinHttpOpen(L"Xournal-Personal-Edition", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
                                   WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0), WinHttpCloseHandle);
@@ -248,6 +201,12 @@ void scheduleUpdateCheck(GtkWindow* window) noexcept {
     if (!window || !gtk_widget_get_visible(GTK_WIDGET(window))) {
         return;
     }
+    // A window can be activated more than once. Check once for this window.
+    constexpr char key[] = "xournalpp-personal-update-started";
+    if (g_object_get_data(G_OBJECT(window), key)) {
+        return;
+    }
+    g_object_set_data(G_OBJECT(window), key, GINT_TO_POINTER(1));
     auto* ref = new (std::nothrow) GWeakRef{};
     if (!ref) {
         return;

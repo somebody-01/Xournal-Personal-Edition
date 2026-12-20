@@ -1,8 +1,8 @@
 **简体中文** · [English](README.en.md)
 
-# Xournal++ 个人版 v1.0.2
+# Xournal++ 个人版 v1.0.3
 
-**[下载 Windows x64 安装程序](https://github.com/somebody-01/Xournal-Personal-Edition/releases/download/v1.0.2/Xournal-Personal-Edition-v1.0.2-Setup-x64.exe)**
+**[下载 Windows x64 安装程序](https://github.com/somebody-01/Xournal-Personal-Edition/releases/download/v1.0.3/Xournal-Personal-Edition-v1.0.3-Setup-x64.exe)**
 
 我基于官方 [Xournal++ 1.3.8](https://github.com/xournalpp/xournalpp/releases/tag/v1.3.8) 做了这个个人改版，把 Goodnotes 里常用的几种操作搬到了 Windows。导入讲义后，我可以继续改文字、移动图片、擦除手写笔迹，也能一键切换常用的笔和颜色。
 
@@ -10,7 +10,7 @@
 
 运行安装程序，选择一个独立的空文件夹。保留勾选 **个人预设**，首次启动就能用上简体中文界面、右侧工具栏、自定义笔宽和下方六个快捷键。安装完成后，从开始菜单打开 **Xournal++ Personal**。
 
-个人版可以和官方版共存。两个版本的设置互不影响。v1.0.2 的新预设不再附带 ShapeLibrary。升级时会保留你已有的个人版设置和插件。
+个人版可以和官方版共存。两个版本的设置互不影响。从 v1.0.2 起，新预设不再附带 ShapeLibrary。升级时会保留你已有的个人版设置和插件。
 
 ## 把 Goodnotes 笔记带到电脑上继续编辑
 
@@ -41,7 +41,7 @@
 
 ## 更新与卸载
 
-从 v1.0.1 起，程序启动时会在后台检查 GitHub 正式版，每位用户每天最多一次。只有发现适用于当前平台的更高版本时才提示。确认后由浏览器打开安装包下载链接，不会自动安装。取消或离线都不影响使用。
+每次打开程序时，都会在后台检查一次 GitHub 正式版。只有发现适用于当前平台的更高版本时才提示。确认后由浏览器打开安装包下载链接，不会自动安装。取消或离线都不影响使用。
 
 在 **帮助 → 检查更新** 打开 [版本发布页](https://github.com/somebody-01/Xournal-Personal-Edition/releases)，自行选择要下载的版本。
 
