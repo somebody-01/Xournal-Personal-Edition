@@ -16,7 +16,7 @@ ShowUninstDetails show
 !include "FileFunc.nsh"
 !include "Sections.nsh"
 !define PRODUCT "Xournal++ Personal"
-!define VER "v1.0.1"
+!define VER "v1.0.2"
 !define RELEASE "2026-12-20"
 !define KEY "Software\XournalPP-Personal"
 !define ARP "Software\Microsoft\Windows\CurrentVersion\Uninstall\XournalPP-Personal"
@@ -35,11 +35,11 @@ ShowUninstDetails show
 Name "${PRODUCT} ${VER}"
 OutFile "${OUTPUT_INSTALLER_FILE}"
 BrandingText "Xournal++ Personal   /   ${VER}   /   ${RELEASE}"
-VIProductVersion "1.0.1.0"
+VIProductVersion "1.0.2.0"
 VIAddVersionKey "ProductName" "${PRODUCT}"
 VIAddVersionKey "FileDescription" "${PRODUCT} ${VER} 安装程序 · ${RELEASE}"
 VIAddVersionKey "ProductVersion" "${VER}"
-VIAddVersionKey "FileVersion" "1.0.1.0"
+VIAddVersionKey "FileVersion" "1.0.2.0"
 VIAddVersionKey "LegalCopyright" "Xournal++ contributors · GPL"
 Var StartMenuFolder
 Var SettingsChosen
@@ -415,7 +415,7 @@ SectionEnd
 
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
     !insertmacro MUI_DESCRIPTION_TEXT ${Core} "主程序、启动器、语言、图标和依赖库。与普通版使用不同的目录和卸载记录。"
-    !insertmacro MUI_DESCRIPTION_TEXT ${Presets} "右侧工具栏、六项快捷动作、自定义笔宽和形状插件。仅初始化全新的个人版配置，不覆盖已有设置。"
+    !insertmacro MUI_DESCRIPTION_TEXT ${Presets} "简体中文界面、右侧工具栏、六项快捷动作和自定义笔宽。只在首次使用时应用，保留已有个人配置。"
     !insertmacro MUI_DESCRIPTION_TEXT ${Desktop} "创建 Xournal++ Personal 快捷方式。保留桌面已有的 Xournal++ 快捷方式。"
     !insertmacro MUI_DESCRIPTION_TEXT ${Xopp} "为 Xournal++ 笔记提供个人版打开选项，不替换已选的默认应用。"
     !insertmacro MUI_DESCRIPTION_TEXT ${Xopt} "为模板增加个人版打开选项。"

@@ -1,16 +1,16 @@
 **简体中文** · [English](README.en.md)
 
-# Xournal++ 个人版 v1.0.1
+# Xournal++ 个人版 v1.0.2
 
-**[下载 Windows x64 安装程序](https://github.com/somebody-01/Xournal-Personal-Edition/releases/download/v1.0.1/Xournal-Personal-Edition-v1.0.1-Setup-x64.exe)**
+**[下载 Windows x64 安装程序](https://github.com/somebody-01/Xournal-Personal-Edition/releases/download/v1.0.2/Xournal-Personal-Edition-v1.0.2-Setup-x64.exe)**
 
 我基于官方 [Xournal++ 1.3.8](https://github.com/xournalpp/xournalpp/releases/tag/v1.3.8) 做了这个个人改版，把 Goodnotes 里常用的几种操作搬到了 Windows。导入讲义后，我可以继续改文字、移动图片、擦除手写笔迹，也能一键切换常用的笔和颜色。
 
 ## 第一次使用
 
-运行安装程序，选择一个独立的空文件夹。保留勾选 **个人预设**，首次启动就能用上简体中文界面、右侧工具栏、常用形状和下方六个快捷键。安装完成后，从开始菜单打开 **Xournal++ Personal**。
+运行安装程序，选择一个独立的空文件夹。保留勾选 **个人预设**，首次启动就能用上简体中文界面、右侧工具栏、自定义笔宽和下方六个快捷键。安装完成后，从开始菜单打开 **Xournal++ Personal**。
 
-个人版可以和官方版共存。两个版本的设置互不影响。
+个人版可以和官方版共存。两个版本的设置互不影响。v1.0.2 的新预设不再附带 ShapeLibrary。升级时会保留你已有的个人版设置和插件。
 
 ## 把 Goodnotes 笔记带到电脑上继续编辑
 
@@ -47,4 +47,4 @@
 
 卸载前保存笔记并退出程序，在 Windows **设置 → 应用 → 已安装的应用** 中卸载 **Xournal++ Personal**。笔记和个人设置都会保留。
 
-v1.0.0 需手动升级。Windows 用户请先下载新版，退出并卸载同一安装向导安装的旧版，再运行新版安装程序。
+升级时先下载新版，保存笔记并退出。如果之前用安装向导装过个人版，请先卸载 **Xournal++ Personal**，再运行新版安装程序。官方版可以保留。

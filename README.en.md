@@ -1,16 +1,16 @@
 [简体中文](README.md) · **English**
 
-# Xournal++ Personal Edition v1.0.1
+# Xournal++ Personal Edition v1.0.2
 
-**[Download the Windows x64 installer](https://github.com/somebody-01/Xournal-Personal-Edition/releases/download/v1.0.1/Xournal-Personal-Edition-v1.0.1-Setup-x64.exe)**
+**[Download the Windows x64 installer](https://github.com/somebody-01/Xournal-Personal-Edition/releases/download/v1.0.2/Xournal-Personal-Edition-v1.0.2-Setup-x64.exe)**
 
 I built this personal edition on top of the official [Xournal++ 1.3.8 release](https://github.com/xournalpp/xournalpp/releases/tag/v1.3.8) to bring several of my favorite Goodnotes workflows to Windows. I can edit text, move images and erase handwriting after importing a handout, then switch between my favorite pens and colors with a single shortcut.
 
 ## Get started
 
-Run the installer and choose an empty folder of its own. Leave **个人预设** (personal presets) selected to start with a Simplified Chinese interface, a right-hand toolbar, extra shapes and the six shortcuts below. Open **Xournal++ Personal** from the Start menu.
+Run the installer and choose an empty folder of its own. Leave **个人预设** (personal presets) selected to start with a Simplified Chinese interface, a right-hand toolbar, custom tool widths and the six shortcuts below. Open **Xournal++ Personal** from the Start menu.
 
-You can keep the official edition installed. The two editions keep separate settings.
+You can keep the official edition installed. The two editions keep separate settings. New profiles in v1.0.2 no longer include ShapeLibrary. Upgrading keeps your existing settings and plugins.
 
 ## Keep editing your Goodnotes notes on Windows
 
@@ -47,4 +47,4 @@ Choose **Help → 检查更新** (Check for updates) to open the [releases page]
 
 To uninstall, save your notes, close the app and remove **Xournal++ Personal** under **Windows Settings → Apps → Installed apps**. Your notebooks and personal settings stay in place.
 
-Upgrade from v1.0.0 manually. On Windows, download the new installer, close the app and uninstall the previous NSIS version before running the new installer.
+To upgrade, download the new installer, save your notes and close the app. If you used the installer for an earlier personal edition, uninstall **Xournal++ Personal** before running the new installer. You can keep the official edition.

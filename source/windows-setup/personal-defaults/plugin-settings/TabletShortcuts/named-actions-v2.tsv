@@ -1,0 +1,7 @@
+v3	7
+1	橡皮擦 5 毫米 局部擦除	<Primary><Alt>x	eraser	5	default		
+2	钢笔 0.76 毫米 #FF0000	<Primary><Alt>z	pen	0.7599999999999999	FF0000	default	plain
+3	荧光笔 3.66 毫米 #FFEA00	<Primary><Alt>c	highlighter	3.6600000000000001	FFEA00	default	
+4	矩形选择	<Primary><Alt>a	command		select-selectRect		
+5	撤销	<Primary><Alt>s	command		undo		
+6	重做	<Primary><Alt>d	command		redo		

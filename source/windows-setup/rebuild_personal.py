@@ -19,7 +19,7 @@ def main():
     for f in [setup,seven,nsis,cmake,ninja,mingw/'bin/g++.exe']:
         if not f.is_file():raise FileNotFoundError(f)
     with setup.open('rb') as stream:
-        if hashlib.file_digest(stream,'sha256').hexdigest()!='f6d81991b1b5c119f71a59140cc1d75784a69eda1b50fdbb46155298d40f60b3':raise ValueError('Use the matching Personal setup in this release.')
+        if hashlib.file_digest(stream,'sha256').hexdigest()!='58f1465cd8de3489b198c415102ab325768a9398b7cf68f982016ec2e0047297':raise ValueError('Use the matching Personal setup in this release.')
     root.mkdir(parents=True,exist_ok=False)
     env=os.environ.copy()
     env['PATH']=os.pathsep.join([str(mingw/'bin'),str(mingw.parent/'usr/bin'),str(Path(env['WINDIR'])/'System32'),env['WINDIR']])
@@ -30,13 +30,13 @@ def main():
     (root/'tmp').mkdir()
     def run(*cmd):subprocess.run([str(c) for c in cmd],env=env,check=True,cwd=root)
     rt=root/'dependencies'
-    run(seven,'x','-o'+str(rt),setup,'bin\\*','lib\\*','share\\*','licenses\\*','personal-defaults\\*','-r','-bd','-aos')
+    run(seven,'x','-o'+str(rt),setup,'bin\\*','lib\\*','share\\*','licenses\\*','-r','-bd','-aos')
     b=root/'build'
     run(cmake,'-G','Ninja','-S',source,'-B',b,'-DENABLE_GTEST=OFF','-DENABLE_CPPTRACE=OFF',
         '-DCMAKE_BUILD_TYPE=Release',f'-DCMAKE_CXX_FLAGS_RELEASE=-O1 -DNDEBUG -ffile-prefix-map={source.as_posix()}=. -ffile-prefix-map={root.as_posix()}=. -ffile-prefix-map={mingw.parent.as_posix()}=/msys64',f'-DCMAKE_C_FLAGS_RELEASE=-O1 -DNDEBUG -ffile-prefix-map={source.as_posix()}=. -ffile-prefix-map={root.as_posix()}=. -ffile-prefix-map={mingw.parent.as_posix()}=/msys64',
         '-DFETCHCONTENT_FULLY_DISCONNECTED=ON','-DCMAKE_DISABLE_FIND_PACKAGE_Git=TRUE','-DCMAKE_INSTALL_PREFIX=C:/XournalPersonal')
     run(ninja,'-C',b,'-j',args.jobs,'xournalpp','xournalpp-wrapper')
     run(sys.executable,'-I','-B',source/'windows-setup/make_personal.py','--source',source,'--build',b,
-        '--runtime',rt,'--defaults',rt/'personal-defaults','--makensis',nsis,'--scratch',root/'scratch',
+        '--runtime',rt,'--defaults',source/'windows-setup'/'personal-defaults','--makensis',nsis,'--scratch',root/'scratch',
         '--output',root/'Xournal++-Personal-Rebuilt-x64.exe')
 if __name__=='__main__':main()
