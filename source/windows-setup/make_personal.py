@@ -18,20 +18,30 @@ def q(n):
     return '"$INSTDIR\\'+n+'"'
 def remove(names):
     return ['IfFileExists '+q(n)+' 0 +2\nDelete '+q(n) for n in names]
+
+def compile_upgrade(output, payload, version, size):
+    import importlib.util
+    here = Path(__file__).resolve().parent
+    spec = importlib.util.spec_from_file_location('upgrade', here / 'upgrade.py')
+    engine = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(engine)
+    engine.build_upgrade(output, here / 'previous.json', payload, version, (size + 1023) // 1024)
+
+
 def main():
     parser=argparse.ArgumentParser()
-    for key in ('source','build','runtime','defaults','makensis','output','scratch'):
+    for key in ('source','build','runtime','makensis','output','scratch'):
         parser.add_argument('--'+key,type=Path,required=True)
     parser.add_argument('--codec-prefix',type=Path)
     opt=parser.parse_args()
-    source,build,rt,defaults,exe,out,scratch=[getattr(opt,k).resolve() for k in ('source','build','runtime','defaults','makensis','output','scratch')]
+    source,build,rt,exe,out,scratch=[getattr(opt,k).resolve() for k in ('source','build','runtime','makensis','output','scratch')]
     if out.exists(): raise FileExistsError(out)
-    if any(p.is_symlink() or getattr(p,'is_junction',lambda:False)() for d in (rt,defaults) for p in d.rglob('*')):
+    if any(p.is_symlink() or getattr(p,'is_junction',lambda:False)() for p in rt.rglob('*')):
         raise ValueError("Unexpected link in package input.")
     if scratch.exists() and any(scratch.iterdir()):raise ValueError("Choose a new, empty scratch folder.")
     scratch.mkdir(parents=True,exist_ok=True)
     out.parent.mkdir(parents=True,exist_ok=True)
-    if scratch.is_relative_to(rt) or scratch.is_relative_to(defaults):raise ValueError("Do not build inside payload.")
+    if scratch.is_relative_to(rt):raise ValueError("Do not build inside payload.")
     payload=scratch/'payload'
     payload.mkdir()
     for part in ('bin','share','lib','licenses'):
@@ -74,29 +84,33 @@ def main():
     shutil.copy2(source/'third-party/jsoncpp/LICENSE',json_license)
     for test in ['bin/libgtk-3-0.dll','share/xournalpp/ui/about.glade','share/xournalpp/palettes/xournal.gpl','share/xournalpp/resources/default_template.tex']:
         if not (payload/test).is_file(): raise FileNotFoundError(test)
-    if not (defaults/'settings.xml').is_file():raise FileNotFoundError(defaults/'settings.xml')
+    # The personal UI and actions are compiled into xournalpp. Fontconfig still
+    # needs its standard system font search paths relative to the executable.
+    for f, target in [('fonts.conf', 'etc/fonts/fonts.conf'), ('COPYING', 'licenses/fontconfig/COPYING')]:
+        dest = payload / target
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source/'windows-setup'/'fontconfig'/f, dest)
     main_files=tree(payload)
-    presets=tree(defaults,'personal-defaults\\')
-    names=main_files+presets
+    names=main_files
     if len(set(n.casefold() for n in names))!=len(names):raise ValueError('Duplicate files')
     if max(map(len,names))>117:raise ValueError('Review directory length policy')
     dirs={str(d) for n in names for d in Path(n).parents if str(d)!='.'}
     write(scratch/'guard.nsh',['!insertmacro GuardFolder "'+p+'"' for p in sorted(dirs,key=lambda p:(p.count('\\'),p))])
     write(scratch/'files.nsh',remove(main_files))
-    write(scratch/'presets.nsh',remove(presets))
     folders=[]
     for p in sorted(dirs,key=lambda p:(-p.count('\\'),p)):
-        if p.startswith('personal-defaults'):
-            folders.append('StrCmp $SettingsChosen 1 0 +2')
         folders.append('RMDir '+q(p))
     write(scratch/'folders.nsh',folders)
-    size=sum(p.stat().st_size for d in [payload,defaults] for p in d.rglob('*') if p.is_file())
+    size=sum(p.stat().st_size for p in payload.rglob('*') if p.is_file())
+    script = (source/'windows-setup'/'xournalpp.nsi').read_text(encoding='utf-8-sig')
+    tag = re.search(r'^!define VER "(v[0-9]+\.[0-9]+\.[0-9]+)"', script, re.MULTILINE).group(1)
+    compile_upgrade(scratch/'Upgrade.exe', payload, tag, size)
     flags=dict(SOURCE=source,APPICON=build/'src/win32/xournalpp.ico',PAYLOAD=payload,
-               DEFAULTS=defaults,GENERATED=scratch,OUTPUT_INSTALLER_FILE=out,SIZE_KIB=(size+1023)//1024)
+               GENERATED=scratch,OUTPUT_INSTALLER_FILE=out,SIZE_KIB=(size+1023)//1024)
     proj=source/'windows-setup'/'xournalpp.nsi'
     command=[str(exe),'/NOCONFIG','/NOCD','/INPUTCHARSET','UTF8','/OUTPUTCHARSET','UTF8','/V3',
              *['/D'+k+'='+str(v) for k,v in flags.items()],str(proj)]
-    print('files',len(main_files),len(presets),'folders',len(dirs),'size',size,flush=True)
+    print('files',len(main_files),'folders',len(dirs),'size',size,flush=True)
     subprocess.run(command,check=True,cwd=scratch)
     print('Built',out.name,out.stat().st_size,hashlib.sha256(out.read_bytes()).hexdigest(),flush=True)
 if __name__=='__main__':main()

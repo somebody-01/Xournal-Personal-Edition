@@ -21,6 +21,7 @@
 #include <glib.h>         // for GOptionEntry, gchar, G_O...
 #include <libintl.h>      // for bindtextdomain, textdomain
 
+#include "control/PersonalDefaults.h"
 #include "control/RecentManager.h"           // for RecentManager
 #ifdef _WIN32
 #include "control/PersonalUpdate.h"
@@ -58,20 +59,6 @@ namespace {
 constexpr auto APP_FLAGS =
         GApplicationFlags(G_APPLICATION_SEND_ENVIRONMENT | G_APPLICATION_NON_UNIQUE | G_APPLICATION_HANDLES_OPEN);
 
-/// Configuration migration status.
-enum class MigrateStatus {
-    NotNeeded,  ///< No migration was needed.
-    Success,    ///< Migration was carried out successfully.
-    Failure,    ///< Migration failed. */
-};
-
-struct MigrateResult {
-    MigrateStatus status{};
-    std::string message;  ///< Any additional information about the migration status.
-};
-
-auto migrateSettings() -> MigrateResult;
-
 void initResourcePath(GladeSearchpath* gladePath, const gchar* relativePathAndFile, bool failIfNotFound = true);
 
 void initCAndCoutLocales() {
@@ -86,34 +73,6 @@ void initCAndCoutLocales() {
     } catch (const std::runtime_error& e) {
         g_warning("Failed to imbue cout with locale: %s", e.what());
     }
-}
-
-// Personal builds use a private profile. Never migrate, move or write to a stock profile.
-auto migrateSettings() -> MigrateResult {
-    const auto profile = Util::getConfigFolder();
-    const auto preset = Util::getExePath().parent_path() / "personal-defaults";
-    try {
-        if (fs::is_directory(preset) && !fs::exists(profile / "settings.xml") &&
-            !fs::exists(profile / ".personal-initialized")) {
-            // A non-empty profile belongs to the user. Do not replace user-managed presets.
-            if (fs::exists(profile) && !fs::is_empty(profile)) {
-                return {MigrateStatus::NotNeeded, ""};
-            }
-            fs::create_directories(profile);
-            for (const auto& item: fs::directory_iterator(preset)) {
-                if (item.is_symlink()) {
-                    continue;
-                }
-                fs::copy(item.path(), profile / item.path().filename(),
-                         fs::copy_options::recursive | fs::copy_options::skip_existing |
-                                 fs::copy_options::skip_symlinks);
-            }
-            fs::create_directory(profile / ".personal-initialized");
-        }
-    } catch (const fs::filesystem_error& error) {
-        return {MigrateStatus::Failure, std::string("Xournal++ Personal: ") + error.what()};
-    }
-    return {MigrateStatus::NotNeeded, ""};
 }
 
 static void deleteFile(const fs::path& file, GtkWindow* win) {
@@ -428,7 +387,16 @@ void on_open_files(GApplication* application, gpointer f, gint numFiles, gchar* 
 void on_startup(GApplication* application, XMPtr app_data) {
     XournalMain::initLocalisation();
     ensure_input_model_compatibility();
-    const MigrateResult migrateResult = migrateSettings();
+    try {
+        xoj::personal::initializeProfile(Util::getConfigFolder());
+    } catch (const std::exception& e) {
+        // Do not let Settings save stock defaults into a profile whose initialization failed.
+        auto* escaped =
+                g_markup_printf_escaped("Xournal++ Personal: Could not initialize the user profile.\n%s", e.what());
+        std::string message(escaped);
+        g_free(escaped);
+        XojMsgBox::showErrorAndQuit(message, 12);
+    }
 
     app_data->gladePath = std::make_unique<GladeSearchpath>();
     initResourcePath(app_data->gladePath.get(), "ui/about.glade");
@@ -448,11 +416,6 @@ void on_startup(GApplication* application, XMPtr app_data) {
                                                  GTK_APPLICATION(application));
     app_data->control->initWindow(app_data->win.get());
     app_data->win->populate(app_data->gladePath.get());
-
-    if (migrateResult.status != MigrateStatus::NotNeeded) {
-        Util::execInUiThread(
-                [=]() { XojMsgBox::showErrorToUser(app_data->control->getGtkWindow(), migrateResult.message); });
-    }
 
     gtk_application_set_menubar(GTK_APPLICATION(application), app_data->win->getMenuModel());
     // Do we want stuff in gtk_application_set_app_menu?

@@ -183,7 +183,7 @@ void completed(GObject*, GAsyncResult* result, gpointer) noexcept {
         auto* dialog = gtk_message_dialog_new(parent, GtkDialogFlags(GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT),
                                               GTK_MESSAGE_QUESTION, GTK_BUTTONS_NONE, "%s", "Xournal++ Personal 有新版本");
         gtk_message_dialog_format_secondary_text(
-                GTK_MESSAGE_DIALOG(dialog), "当前版本  v%s\n最新版本  %s\n\n是否用默认浏览器下载新版本的安装程序？",
+                GTK_MESSAGE_DIALOG(dialog), "当前版本  v%s\n最新版本  %s\n\n要在浏览器中下载新版安装包吗？\n下载后请先保存笔记并退出个人版，再打开安装包确认升级。安装位置、快捷方式和个人设置将保留。",
                 PROJECT_VERSION, update->tag.c_str());
         gtk_dialog_add_button(GTK_DIALOG(dialog), "取消", GTK_RESPONSE_CANCEL);
         gtk_dialog_add_button(GTK_DIALOG(dialog), "下载更新", GTK_RESPONSE_ACCEPT);

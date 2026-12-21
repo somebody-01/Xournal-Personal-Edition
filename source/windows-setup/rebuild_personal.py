@@ -19,7 +19,7 @@ def main():
     for f in [setup,seven,nsis,cmake,ninja,mingw/'bin/g++.exe']:
         if not f.is_file():raise FileNotFoundError(f)
     with setup.open('rb') as stream:
-        if hashlib.file_digest(stream,'sha256').hexdigest()!='f59237e9cb7308979a2e67c333f5846fe765c6fd69ea36af1b2d2f58ff6d0cfd':raise ValueError('Use the matching Personal setup in this release.')
+        if hashlib.file_digest(stream,'sha256').hexdigest()!='6d20c72cc5e4c3b7ac811f76f4ea2969462efa2ba28ef8a2d8fe860a54e9486b':raise ValueError('Use the matching Personal setup in this release.')
     root.mkdir(parents=True,exist_ok=False)
     env=os.environ.copy()
     env['PATH']=os.pathsep.join([str(mingw/'bin'),str(mingw.parent/'usr/bin'),str(Path(env['WINDIR'])/'System32'),env['WINDIR']])
@@ -37,6 +37,6 @@ def main():
         '-DFETCHCONTENT_FULLY_DISCONNECTED=ON','-DCMAKE_DISABLE_FIND_PACKAGE_Git=TRUE','-DCMAKE_INSTALL_PREFIX=C:/XournalPersonal')
     run(ninja,'-C',b,'-j',args.jobs,'xournalpp','xournalpp-wrapper')
     run(sys.executable,'-I','-B',source/'windows-setup/make_personal.py','--source',source,'--build',b,
-        '--runtime',rt,'--defaults',source/'windows-setup'/'personal-defaults','--makensis',nsis,'--scratch',root/'scratch',
+        '--runtime',rt,'--makensis',nsis,'--scratch',root/'scratch',
         '--output',root/'Xournal++-Personal-Rebuilt-x64.exe')
 if __name__=='__main__':main()

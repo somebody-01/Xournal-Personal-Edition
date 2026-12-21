@@ -16,14 +16,17 @@ ShowUninstDetails show
 !include "FileFunc.nsh"
 !include "Sections.nsh"
 !define PRODUCT "Xournal++ Personal"
-!define VER "v1.0.3"
-!define RELEASE "2026-12-21"
+!define VER "v1.0.4"
+!define FROM_VER "v1.0.3"
+!define MARK_SECTION "Personal"
+!define MARK_ID "XournalPP.Personal.1"
+!define UPGRADE_NOTE "请保存笔记并退出个人版。升级保留笔记、设置和快捷方式，添加四种打开方式，不改变默认应用。"
+!define RELEASE "2026-12-22"
 !define KEY "Software\XournalPP-Personal"
 !define ARP "Software\Microsoft\Windows\CurrentVersion\Uninstall\XournalPP-Personal"
 !define APPID "XournalPP.Personal"
 !define LAUNCHER "bin\XournalPP-Personal.exe"
 !define APPMARK ".xopp-personal-install.ini"
-!define PRESET "personal-defaults"
 !define MULTIUSER_INSTALLMODE_INSTDIR "${PRODUCT}"
 !define MULTIUSER_EXECUTIONLEVEL Highest
 !define MULTIUSER_MUI
@@ -35,14 +38,13 @@ ShowUninstDetails show
 Name "${PRODUCT} ${VER}"
 OutFile "${OUTPUT_INSTALLER_FILE}"
 BrandingText "Xournal++ Personal   /   ${VER}   /   ${RELEASE}"
-VIProductVersion "1.0.3.0"
+VIProductVersion "1.0.4.0"
 VIAddVersionKey "ProductName" "${PRODUCT}"
 VIAddVersionKey "FileDescription" "${PRODUCT} ${VER} 安装程序 · ${RELEASE}"
 VIAddVersionKey "ProductVersion" "${VER}"
-VIAddVersionKey "FileVersion" "1.0.3.0"
+VIAddVersionKey "FileVersion" "1.0.4.0"
 VIAddVersionKey "LegalCopyright" "Xournal++ contributors · GPL"
 Var StartMenuFolder
-Var SettingsChosen
 Var DeskChosen
 Var MenuChosen
 Var OwnRoot
@@ -56,25 +58,33 @@ Var AssocCount
 Var FolderCreated
 Var MenuCreated
 Var HaveTypes
+!include "nsDialogs.nsh"
 !define MUI_ABORTWARNING
 !define MUI_UNABORTWARNING
 !define MUI_ICON "${APPICON}"
 !define MUI_WELCOMEPAGE_TITLE "安装 Xournal++ Personal ${VER}"
-!define MUI_WELCOMEPAGE_TEXT "这是独立的个人版，保留分屏拨盘修复、Goodnotes 导入与自定义笔宽等功能。$\r$\n$\r$\n你可以选择安装范围、可选配置、安装位置和开始菜单文件夹。安装程序不会卸载已有的 Xournal++，也不会替换当前的默认打开方式。$\r$\n$\r$\n请为个人版选择一个新的空文件夹。"
+!define MUI_WELCOMEPAGE_TEXT "这是独立的个人版，保留分屏拨盘修复、Goodnotes 导入与自定义笔宽等功能。$\r$\n$\r$\n个人版内置了界面布局和快捷动作，安装后可在软件中自行调整。安装程序不会卸载已有的 Xournal++，也不会替换当前的默认打开方式。$\r$\n$\r$\n请为个人版选择一个新的空文件夹。"
+!define MUI_PAGE_CUSTOMFUNCTION_PRE FreshInstallPage
 !insertmacro MUI_PAGE_WELCOME
-!insertmacro MUI_PAGE_LICENSE "${SOURCE}\LICENSE"
+Page custom ShowUpgrade ConfirmUpgrade
+!define MUI_PAGE_CUSTOMFUNCTION_PRE FreshInstallPage
 !insertmacro MULTIUSER_PAGE_INSTALLMODE
-!define MUI_COMPONENTSPAGE_TEXT_TOP "焦点移到选项上可查看说明。「打开方式」只增加选择，保留原来的默认应用。"
+!define MUI_COMPONENTSPAGE_TEXT_TOP "个人版已包含所有功能。安装时会为 .xopp、.xopt、.xoj 和 .pdf 添加打开方式，保留原来的默认应用。"
+!define MUI_PAGE_CUSTOMFUNCTION_PRE FreshInstallPage
 !insertmacro MUI_PAGE_COMPONENTS
 !define MUI_DIRECTORYPAGE_TEXT_TOP "选择新的空文件夹。请勿选择普通版、旧个人版、插件或配置目录。"
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE CheckDirectoryPage
+!define MUI_PAGE_CUSTOMFUNCTION_PRE FreshInstallPage
 !insertmacro MUI_PAGE_DIRECTORY
 !define MUI_STARTMENUPAGE_DEFAULTFOLDER "${PRODUCT}"
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE CheckMenuPage
+!define MUI_PAGE_CUSTOMFUNCTION_PRE FreshInstallPage
 !insertmacro MUI_PAGE_STARTMENU Application $StartMenuFolder
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW UpgradeProgress
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_TITLE "Xournal++ Personal 已安装"
-!define MUI_FINISHPAGE_TEXT "启动器位于安装目录的 bin\XournalPP-Personal.exe。$\r$\n$\r$\n首次启动时，个人版会使用单独的配置目录。不会覆盖已有配置。需要更改默认打开方式时，可在 Windows 设置的「默认应用」中选择。"
+!define MUI_FINISHPAGE_TEXT "启动器位于安装目录的 bin\XournalPP-Personal.exe。$\r$\n$\r$\n初始布局已内置。可在个人版中修改布局，已有配置会保留。需要更改默认打开方式时，可在 Windows 设置的「默认应用」中选择。"
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW UpgradeComplete
 !insertmacro MUI_PAGE_FINISH
 !define MUI_UNCONFIRMPAGE_TEXT_TOP "仅卸载本目录中的 Xournal++ Personal 及其登记的快捷方式和打开选项。请先退出此版本。个人设置与笔记会保留。"
 !insertmacro MUI_UNPAGE_CONFIRM
@@ -82,6 +92,7 @@ Var HaveTypes
 !define MUI_FINISHPAGE_TEXT "已移除个人版程序。个人设置与笔记已保留。若手动设置过文件默认应用，可在 Windows 设置中重新选择。"
 !insertmacro MUI_UNPAGE_FINISH
 !insertmacro MUI_LANGUAGE "SimpChinese"
+!include "${__FILEDIR__}\upgrade.nsh"
 
 ; Both the directory UI and the execution path call the same checks.
 ; No stock registry key is read for removal, and no previous uninstaller is run.
@@ -93,25 +104,20 @@ Function .onInit
     SetRegView 64
     SetShellVarContext current
     StrCpy $LocalBase "$LOCALAPPDATA"
+    Call DetectRegistration
+    ${If} $DetectedScope != ""
+    ${AndIf} ${Silent}
+        SetErrorLevel 11
+        Abort
+    ${EndIf}
     !insertmacro MULTIUSER_INIT
     StrCpy $StartMenuFolder "${PRODUCT}"
     StrCpy $Staged 0
     StrCpy $DeskChosen 0
     StrCpy $MenuChosen 0
-    StrCpy $SettingsChosen 0
     StrCpy $MenuCreated 0
     StrCpy $AssocCount 0
-    ReadRegStr $0 HKCU "${ARP}" "InstallLocation"
-    ReadRegStr $1 HKLM "${ARP}" "InstallLocation"
-    ReadRegStr $2 HKCU "${KEY}" "InstallDir"
-    ReadRegStr $3 HKLM "${KEY}" "InstallDir"
-    ${If} $0 != ""
-    ${OrIf} $1 != ""
-    ${OrIf} $2 != ""
-    ${OrIf} $3 != ""
-        MessageBox MB_ICONEXCLAMATION|MB_OK "已找到通过此向导安装的 Xournal++ Personal。若要更换版本或路径，请先在 Windows 设置中卸载个人版。设置和笔记会保留。" /SD IDOK
-        Abort
-    ${EndIf}
+    Call SelectUpgrade
 FunctionEnd
 
 !macro MakePathCheck P
@@ -179,7 +185,7 @@ FunctionEnd
 !insertmacro MakePathCheck ""
 !insertmacro MakePathCheck "un."
 
-Function ValidateDestination
+Function ValidateInstallPath
     StrCpy $Invalid ""
     StrLen $0 $INSTDIR
     ${If} $0 < 4
@@ -219,16 +225,6 @@ Function ValidateDestination
         StrCpy $Invalid "请选择本机固定磁盘上的独立目录。"
         Return
     ${EndIf}
-    System::Call 'kernel32::GetFileAttributesW(w r0)i.r1'
-    StrCpy $FolderCreated 1
-    ${If} $1 != -1
-        StrCpy $FolderCreated 0
-        System::Call 'shlwapi::PathIsDirectoryEmptyW(w r0)i.r1'
-        ${If} $1 == 0
-            StrCpy $Invalid "目标文件夹不为空。为保护已有程序和文件，请另选空目录。"
-            Return
-        ${EndIf}
-    ${EndIf}
     ; Block nested installs in either edition, even if a new child directory was chosen.
     StrCpy $0 $INSTDIR
     ancestor:
@@ -243,16 +239,51 @@ Function ValidateDestination
     ${OrIf} $0 == "$PROGRAMFILES64\Xournal++"
     ${OrIf} $0 == "$PROGRAMFILES32\Xournal++"
     ${OrIf} $0 == "$WINDIR"
-    ${OrIf} ${FileExists} "$0\bin\xournalpp.exe"
-    ${OrIf} ${FileExists} "$0\${APPMARK}"
         StrCpy $Invalid "此位置属于系统、已有的 Xournal++ 或其配置。请另选独立目录。"
         Return
+    ${EndIf}
+    ; Only an authenticated upgrade may have program files at the target itself.
+    ${If} $DetectedScope == ""
+    ${OrIf} $0 != $INSTDIR
+        ${If} ${FileExists} "$0\bin\xournalpp.exe"
+        ${OrIf} ${FileExists} "$0\${APPMARK}"
+            StrCpy $Invalid "此位置属于已有应用。请另选独立文件夹。"
+            Return
+        ${EndIf}
+    ${EndIf}
+    ${If} $MultiUser.InstallMode == "CurrentUser"
+        ${If} $0 == "$PROGRAMFILES64"
+        ${OrIf} $0 == "$PROGRAMFILES32"
+            StrCpy $Invalid "当前用户模式请使用个人可写目录。安装到 Program Files 请选择所有用户模式。"
+            Return
+        ${EndIf}
+    ${Else}
+        ${If} $0 == "$PROFILE"
+            StrCpy $Invalid "所有用户模式请选择公共目录，或返回范围页选择仅为当前用户安装。"
+            Return
+        ${EndIf}
     ${EndIf}
     ${GetParent} "$0" $1
     StrCmp $0 $1 end
     StrCpy $0 $1
     Goto ancestor
     end:
+FunctionEnd
+Function ValidateDestination
+    Call ValidateInstallPath
+    StrCmp $Invalid "" +2
+    Return
+    StrCpy $0 "$INSTDIR"
+    System::Call 'kernel32::GetFileAttributesW(w r0)i.r1'
+    StrCpy $FolderCreated 1
+    ${If} $1 != -1
+        StrCpy $FolderCreated 0
+        System::Call 'shlwapi::PathIsDirectoryEmptyW(w r0)i.r1'
+        ${If} $1 == 0
+            StrCpy $Invalid "目标文件夹不为空。为保护已有程序和文件，请另选空目录。"
+            Return
+        ${EndIf}
+    ${EndIf}
 FunctionEnd
 Function CheckDirectoryPage
     Call ValidateDestination
@@ -271,6 +302,9 @@ FunctionEnd
 
 ; Register a private ProgID and an Open With choice, never an extension default.
 !macro OfferType EXT ID LABEL
+    ${If} $UpgradeScope != ""
+        Return
+    ${EndIf}
     ClearErrors
     WriteRegStr SHCTX "Software\Classes\${APPID}.${ID}" "" "${PRODUCT} · ${LABEL}"
     WriteRegStr SHCTX "Software\Classes\${APPID}.${ID}\DefaultIcon" "" '"$INSTDIR\${LAUNCHER}",0'
@@ -310,6 +344,16 @@ FunctionEnd
 !macroend
 
 Section -Validate
+    Call DetectRegistration
+    ${If} $DetectedScope != $UpgradeScope
+        MessageBox MB_ICONSTOP|MB_OK "安装登记已改变，请退出向导并重新运行安装包。" /SD IDOK
+        SetErrorLevel 11
+        Abort "安装登记已改变。"
+    ${EndIf}
+    ${If} $UpgradeScope != ""
+        Call PrepareUpgrade
+        Return
+    ${EndIf}
     Call CheckDirectoryPage
     Call CheckMenuPage
     StrCpy $0 $StartMenuFolder 1
@@ -327,9 +371,9 @@ Section -Validate
     StrCpy $OwnRoot $FolderCreated
     Call CheckDirectoryPage
     ClearErrors
-    WriteINIStr "$INSTDIR\${APPMARK}" "Personal" "Identity" "XournalPP.Personal.1"
-    WriteINIStr "$INSTDIR\${APPMARK}" "Personal" "Scope" "$MultiUser.InstallMode"
-    WriteINIStr "$INSTDIR\${APPMARK}" "Personal" "CreatedRoot" "$OwnRoot"
+    WriteINIStr "$INSTDIR\${APPMARK}" "${MARK_SECTION}" "Identity" "${MARK_ID}"
+    WriteINIStr "$INSTDIR\${APPMARK}" "${MARK_SECTION}" "Scope" "$MultiUser.InstallMode"
+    WriteINIStr "$INSTDIR\${APPMARK}" "${MARK_SECTION}" "CreatedRoot" "$OwnRoot"
     IfErrors 0 +2
     Abort "不能写入安装目录。请选用可写的空文件夹。"
     StrCpy $Staged 1
@@ -337,8 +381,10 @@ SectionEnd
 
 Section "Xournal++ Personal 主程序" Core
     SectionIn RO
-    SetOutPath "$INSTDIR"
     ClearErrors
+    SetOutPath "$INSTDIR"
+    IfErrors 0 +2
+    Abort "无法写入所选目录。"
     File /r "${PAYLOAD}\*"
     IfErrors 0 +2
     Abort "无法完整写入程序文件。"
@@ -348,15 +394,10 @@ Section "Xournal++ Personal 主程序" Core
     IfErrors 0 +2
     Abort "创建卸载程序失败。"
 SectionEnd
-Section "个人预设（首次启动时应用）" Presets
-    StrCpy $SettingsChosen 1
-    ClearErrors
-    SetOutPath "$INSTDIR\${PRESET}"
-    File /r "${DEFAULTS}\*"
-    IfErrors 0 +2
-    Abort "写入个人预设失败。"
-SectionEnd
 Section "桌面快捷方式" Desktop
+    ${If} $UpgradeScope != ""
+        Return
+    ${EndIf}
     ${IfNot} ${FileExists} "$DESKTOP\${PRODUCT}.lnk"
         SetOutPath "$INSTDIR\bin"
         ClearErrors
@@ -369,20 +410,16 @@ Section "桌面快捷方式" Desktop
         DetailPrint "已保留同名桌面快捷方式。"
     ${EndIf}
 SectionEnd
-Section "打开方式：.xopp 笔记" Xopp
-    !insertmacro OfferType ".xopp" "Document" "笔记"
-SectionEnd
-Section "打开方式：.xopt 模板" Xopt
-    !insertmacro OfferType ".xopt" "Template" "模板"
-SectionEnd
-Section "打开方式：.xoj 旧版笔记" Xoj
-    !insertmacro OfferType ".xoj" "Legacy" "旧版笔记"
-SectionEnd
-Section /o "打开方式：.pdf 文档" Pdf
-    !insertmacro OfferType ".pdf" "PDF" "PDF 批注"
-SectionEnd
-
 Section -Finalize
+    ${If} $UpgradeScope != ""
+        Call RunUpgrade
+        !insertmacro NotifyShell
+        Return
+    ${EndIf}
+    !insertmacro OfferType ".xopp" "Document" "笔记"
+    !insertmacro OfferType ".xopt" "Template" "模板"
+    !insertmacro OfferType ".xoj" "Legacy" "旧版笔记"
+    !insertmacro OfferType ".pdf" "PDF" "PDF 批注"
     SetOutPath "$INSTDIR\bin"
     !insertmacro MUI_STARTMENU_WRITE_BEGIN Application
         ${IfNot} ${FileExists} "$SMPROGRAMS\$StartMenuFolder\*.*"
@@ -410,7 +447,6 @@ Section -Finalize
     WriteRegStr SHCTX "${KEY}" "HasMenu" "$MenuChosen"
     WriteRegStr SHCTX "${KEY}" "MenuCreated" "$MenuCreated"
     WriteRegStr SHCTX "${KEY}" "HasDesktop" "$DeskChosen"
-    WriteRegStr SHCTX "${KEY}" "HasSettings" "$SettingsChosen"
     WriteRegStr SHCTX "${ARP}" "DisplayName" "${PRODUCT}"
     WriteRegStr SHCTX "${ARP}" "DisplayVersion" "${VER}"
     WriteRegStr SHCTX "${ARP}" "DisplayIcon" '"$INSTDIR\${LAUNCHER}",0'
@@ -427,13 +463,8 @@ Section -Finalize
 SectionEnd
 
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
-    !insertmacro MUI_DESCRIPTION_TEXT ${Core} "主程序、启动器、语言、图标和依赖库。与普通版使用不同的目录和卸载记录。"
-    !insertmacro MUI_DESCRIPTION_TEXT ${Presets} "简体中文界面、右侧工具栏、六项快捷动作和自定义笔宽。只在首次使用时应用，保留已有个人配置。"
+    !insertmacro MUI_DESCRIPTION_TEXT ${Core} "包含个人版功能和默认布局。侧边栏、工具栏和笔宽等都可在软件内调整。"
     !insertmacro MUI_DESCRIPTION_TEXT ${Desktop} "创建 Xournal++ Personal 快捷方式。保留桌面已有的 Xournal++ 快捷方式。"
-    !insertmacro MUI_DESCRIPTION_TEXT ${Xopp} "为 Xournal++ 笔记提供个人版打开选项，不替换已选的默认应用。"
-    !insertmacro MUI_DESCRIPTION_TEXT ${Xopt} "为模板增加个人版打开选项。"
-    !insertmacro MUI_DESCRIPTION_TEXT ${Xoj} "为旧格式笔记增加个人版打开选项。"
-    !insertmacro MUI_DESCRIPTION_TEXT ${Pdf} "在打开方式中增加个人版 PDF 批注选项，不接管 PDF 默认应用。"
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
 !macro RemoveRegistration
@@ -490,9 +521,6 @@ FunctionEnd
     ClearErrors
     SetDetailsPrint none
     !include "${GENERATED}\files.nsh"
-    ${If} $SettingsChosen == 1
-        !include "${GENERATED}\presets.nsh"
-    ${EndIf}
     IfErrors 0 +2
     StrCpy $Problems 1
     !include "${GENERATED}\folders.nsh"
@@ -507,6 +535,10 @@ FunctionEnd
     ${EndIf}
 !macroend
 Function .onInstFailed
+    ${If} $UpgradeScope != ""
+        Call CleanUpgrade
+        Return
+    ${EndIf}
     ${If} $Staged == 1
         Call CheckTree
         ${If} $Invalid == ""
@@ -520,17 +552,23 @@ FunctionEnd
 Function un.onInit
     SetRegView 64
     !insertmacro MULTIUSER_UNINIT
-    ReadINIStr $0 "$INSTDIR\${APPMARK}" "Personal" "Identity"
-    StrCmp $0 "XournalPP.Personal.1" 0 bad
-    ReadINIStr $0 "$INSTDIR\${APPMARK}" "Personal" "Scope"
-    ${If} $0 == "AllUsers"
+    ReadINIStr $0 "$INSTDIR\${APPMARK}" "${MARK_SECTION}" "Identity"
+    StrCmpS $0 "${MARK_ID}" 0 bad
+    ReadINIStr $0 "$INSTDIR\${APPMARK}" "${MARK_SECTION}" "Scope"
+    ${If} $0 S== "AllUsers"
+        ${If} $MultiUser.Parameters ${Contains} "/CurrentUser"
+            Goto bad
+        ${EndIf}
         ${If} $MultiUser.Privileges != "Admin"
         ${AndIf} $MultiUser.Privileges != "Power"
             MessageBox MB_OK|MB_ICONSTOP "请用管理员权限卸载所有用户版本。" /SD IDOK
             Abort
         ${EndIf}
         Call un.MultiUser.InstallMode.AllUsers
-    ${ElseIf} $0 == "CurrentUser"
+    ${ElseIf} $0 S== "CurrentUser"
+        ${If} $MultiUser.Parameters ${Contains} "/AllUsers"
+            Goto bad
+        ${EndIf}
         Call un.MultiUser.InstallMode.CurrentUser
     ${Else}
         Goto bad
@@ -539,8 +577,7 @@ Function un.onInit
     ReadRegStr $1 SHCTX "${ARP}" "InstallLocation"
     StrCmp $0 "$INSTDIR" 0 bad
     StrCmp $1 "$INSTDIR" 0 bad
-    ReadINIStr $OwnRoot "$INSTDIR\${APPMARK}" "Personal" "CreatedRoot"
-    ReadRegStr $SettingsChosen SHCTX "${KEY}" "HasSettings"
+    ReadINIStr $OwnRoot "$INSTDIR\${APPMARK}" "${MARK_SECTION}" "CreatedRoot"
     ReadRegStr $DeskChosen SHCTX "${KEY}" "HasDesktop"
     ReadRegStr $MenuChosen SHCTX "${KEY}" "HasMenu"
     ReadRegStr $MenuCreated SHCTX "${KEY}" "MenuCreated"

@@ -1,16 +1,19 @@
 [简体中文](README.md) · **English**
 
-# Xournal++ Personal Edition v1.0.3
+# Xournal++ Personal Edition
 
-**[Download the Windows x64 installer](https://github.com/somebody-01/Xournal-Personal-Edition/releases/download/v1.0.3/Xournal-Personal-Edition-v1.0.3-Setup-x64.exe)**
+I built Personal Edition as a complete, standalone Windows app from the [Xournal++ v1.3.8 source code](https://github.com/xournalpp/xournalpp/releases/tag/v1.3.8). It includes a built-in importer for editable PDFs from Goodnotes, shortcut actions and custom tool widths. After importing a notebook, you can edit text, move images and erase handwriting. A single shortcut can switch pens and colors together.
 
-I built this personal edition on top of the official [Xournal++ 1.3.8 release](https://github.com/xournalpp/xournalpp/releases/tag/v1.3.8) to bring several of my favorite Goodnotes workflows to Windows. I can edit text, move images and erase handwriting after importing a handout, then switch between my favorite pens and colors with a single shortcut.
+**[Download the Windows x64 installer · v1.0.4](https://github.com/somebody-01/Xournal-Personal-Edition/releases/download/v1.0.4/Xournal-Personal-Edition-v1.0.4-Setup-x64.exe)** · [Changelog](CHANGELOG.md#english)
 
-## Get started
+## First installation
 
-Run the installer and choose an empty folder of its own. Leave **个人预设** (personal presets) selected to start with a Simplified Chinese interface, a right-hand toolbar, custom tool widths and the six shortcuts below. Open **Xournal++ Personal** from the Start menu.
+1. Run the downloaded `.exe`. Choose who can use the app, which shortcuts to create and an empty folder for Personal Edition. You can keep the official edition installed. Each edition stores its own settings.
+2. Open **Xournal++ Personal** from a shortcut or run `bin\XournalPP-Personal.exe` in the installation folder.
 
-You can keep the official edition installed. The two editions keep separate settings. Since v1.0.2, new profiles have omitted ShapeLibrary. Upgrading keeps your existing settings and plugins.
+Installing or upgrading automatically adds Personal Edition to the Windows **Open with** list for `.xopp` notebooks, `.xopt` templates, legacy `.xoj` notebooks and `.pdf` documents. Your default apps stay the same. To change a default, go to **Windows Settings → Apps → Default apps** and look up the file type.
+
+On first launch, the app uses a Simplified Chinese interface with the toolbar on the right and the sidebar hidden in normal mode. The custom tool widths and six shortcut actions below are ready to use. You can change the layout, widths and shortcuts in the app at any time.
 
 ## Keep editing your Goodnotes notes on Windows
 
@@ -26,7 +29,7 @@ The import summary counts the pen strokes, highlights, images and text boxes it 
 - **Switch tools, colors and widths together.** Set up a tool, then choose **Edit → Manage Shortcut Actions…** and click **新建动作…** (New action). Assign a key combination or select a saved action and click **放到右侧工具栏** (Pin to the right toolbar). I use this to switch to a red pen when marking up a page.
 - **Scroll with a tablet dial in split view.** Enable scrolling inactive windows on hover in Windows mouse settings. After scrolling in WPS, hover your pen over the page in Xournal++ and turn the dial. You can scroll your notes without clicking the page first.
 
-## Personal preset shortcuts
+## Default shortcuts
 
 | Shortcut | Action |
 |---|---|
@@ -41,10 +44,10 @@ The medium pen on the toolbar is 0.73 mm. The red pen shortcut stores its own 0.
 
 ## Updates and removal
 
-Every time you open the app, it checks GitHub for a new stable release in the background. A prompt appears only for a newer version with a matching download. Confirming opens the download in your browser. Nothing is installed automatically. You can dismiss the prompt or work offline.
+Each time the main window opens, Personal Edition checks GitHub for a new stable release in the background. It asks before opening the download link in your browser. Nothing is installed automatically. You can also choose **Help → 检查更新** (Check for updates) to open the [releases page](https://github.com/somebody-01/Xournal-Personal-Edition/releases). Command-line exports run without update prompts.
 
-Choose **Help → 检查更新** (Check for updates) to open the [releases page](https://github.com/somebody-01/Xournal-Personal-Edition/releases) and download a version yourself.
+**To upgrade from v1.0.3**, save your notes, close Personal Edition and run the v1.0.4 installer. On the **确认原地升级** (Confirm in-place upgrade) page, check the installation folder and who the app is installed for, then click **确认升级** (Confirm upgrade). Setup keeps your notebooks, settings and plugins. Your desktop and Start menu shortcuts stay in place.
 
-To uninstall, save your notes, close the app and remove **Xournal++ Personal** under **Windows Settings → Apps → Installed apps**. Your notebooks and personal settings stay in place.
+Only copies of Personal Edition v1.0.3 installed with the setup wizard support this upgrade. For older versions, uninstall Personal Edition before installing the new version. You can keep the official edition.
 
-To upgrade, download the new installer, save your notes and close the app. If you used the installer for an earlier personal edition, uninstall **Xournal++ Personal** before running the new installer. You can keep the official edition.
+To uninstall, save your notes and close Personal Edition. Remove **Xournal++ Personal** under **Windows Settings → Apps → Installed apps**. Your notebooks and personal settings stay in place.

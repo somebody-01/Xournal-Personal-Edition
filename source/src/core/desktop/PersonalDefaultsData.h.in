@@ -1,0 +1,15 @@
+#pragma once
+
+#include <string_view>
+
+namespace xoj::personal {
+
+struct ProfileFile {
+    const char* path;
+    std::string_view contents;
+};
+
+constexpr ProfileFile defaultFiles[] = {
+@personal_default_entries@};
+
+}  // namespace xoj::personal

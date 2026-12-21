@@ -17,6 +17,27 @@ foreach(module main tablet_actions tablet_accels tablet_library tablet_settings)
     file(READ "${script}" "script_${module}")
 endforeach()
 configure_file(desktop/ShortcutScripts.h.in ShortcutScripts.h @ONLY)
+
+# Only these eight versioned files seed a new Personal profile. Embed the bytes, including UTF-8
+# labels and the exact preset values, independently of the compiler's source character set.
+set(personal_default_entries "")
+foreach(relative IN ITEMS
+        settings.xml
+        toolbar.ini
+        plugin-settings/TabletShortcuts/named-actions-v2.tsv
+        tool-width-presets/eraser-medium.mm
+        tool-width-presets/eraser-thick.mm
+        tool-width-presets/highlighter-medium.mm
+        tool-width-presets/pen-medium.mm
+        tool-width-presets/pen-thick.mm)
+    set(input "${CMAKE_CURRENT_SOURCE_DIR}/desktop/personal-defaults/${relative}")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${input}")
+    file(READ "${input}" bytes HEX)
+    string(REGEX REPLACE "(..)" "\\\\x\\1" bytes "${bytes}")
+    string(APPEND personal_default_entries "        {\"${relative}\", \"${bytes}\"},\n")
+endforeach()
+configure_file(desktop/PersonalDefaultsData.h.in PersonalDefaultsData.h @ONLY)
+
 target_include_directories(xournalpp-core PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 target_compile_features(xournalpp-core PUBLIC ${PROJECT_CXX_FEATURES})
 target_compile_features(xournalpp-core PUBLIC cxx_std_20)

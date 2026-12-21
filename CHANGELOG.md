@@ -2,6 +2,15 @@
 
 [English](#english) · [发布流程](RELEASING.md) · [Release process](RELEASING.md#english)
 
+## [v1.0.4](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.4) · 2026-12-22
+
+- 个人版基于 Xournal++ v1.3.8 源码开发，内置 Goodnotes 可编辑 PDF 导入、快捷动作和自定义笔宽。首次启动时，工具栏自动显示在右侧，普通模式下隐藏侧边栏。布局、笔宽和快捷键都可以在软件里调整。
+- 安装和升级都会自动把个人版加入 `.xopp`、`.xopt`、`.xoj` 和 `.pdf` 文件的“打开方式”列表。默认应用保持不变，可在 Windows 设置中自行调整。
+- 安装包补齐了 Fontconfig 配置文件，解决了导出 PDF 时出现字体配置警告的问题。
+- 保存笔记并退出个人版后，可在向导中确认从 v1.0.3 原地升级。原安装目录和安装范围保持不变。向导会保留笔记、个人设置、插件以及桌面和开始菜单中的快捷方式。
+- 升级成功后，向导只清理旧版安装时写入、新版不再需要的文件。如果升级失败，向导会尝试恢复旧版。
+- 每次打开主窗口仍会在后台检查新版，确认后才会在浏览器中打开下载链接，不会自动安装。
+
 ## [v1.0.3](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.3) · 2026-12-21
 
 - 每次启动个人版主窗口，都会在后台检查一次 GitHub 正式版。当天再次打开也能收到新版提示。
@@ -30,6 +39,15 @@
 ## English
 
 **Xournal++ Personal Edition · Changelog**
+
+### [v1.0.4](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.4) · 2026-12-22
+
+- Built from the Xournal++ v1.3.8 source code, Personal Edition includes a Goodnotes editable PDF importer, shortcut actions and custom tool widths. On first launch, the toolbar appears on the right and the sidebar is hidden in normal mode. You can adjust the layout, widths and shortcuts in the app.
+- Installing or upgrading automatically adds Personal Edition to the Windows Open with list for `.xopp`, `.xopt`, `.xoj` and `.pdf` files. Your default apps stay the same. You can change them in Windows Settings.
+- The installer now includes the missing Fontconfig configuration files, fixing a font configuration warning during PDF export.
+- Save your notes and close Personal Edition, then confirm the in-place upgrade from v1.0.3 in the installer. Setup keeps your installation folder and scope, notebooks, settings, plugins and shortcuts on the desktop and Start menu.
+- After a successful upgrade, setup removes only obsolete files installed by the previous version. If the upgrade fails, it tries to restore the previous version.
+- The main window still checks for updates in the background at each launch and asks before opening the download link in your browser. Nothing is installed automatically.
 
 ### [v1.0.3](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.3) · 2026-12-21
 
