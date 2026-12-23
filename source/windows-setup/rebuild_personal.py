@@ -21,7 +21,7 @@ def main():
     with setup.open('rb') as stream:
         if hashlib.file_digest(stream, 'sha256').hexdigest() not in {
             '6d20c72cc5e4c3b7ac811f76f4ea2969462efa2ba28ef8a2d8fe860a54e9486b',
-            'b32705734f4e1179a81b0fa5b6352536a4f8471871940f82db9d986925943bc5',
+            'bbf08f0f837fb6d6209835e5aa72eea960f4bca8b6a23d76fafd010551125fb1',
         }:
             raise ValueError('Use the v1.0.5 or v1.0.4 Personal installer for the runtime.')
     root.mkdir(parents=True,exist_ok=False)
