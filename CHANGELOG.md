@@ -2,7 +2,7 @@
 
 [English](#english) · [发布流程](RELEASING.md) · [Release process](RELEASING.md#english)
 
-## v1.0.5 · 尚未发布
+## [v1.0.5](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.5) · 2026-12-24
 
 - 矩形选框与笔迹、文字框或图片部分相交即可选中整项，套索选择保持原样。
 - 文字工具旁增加 **Aa** 入口，可在同一个窗口里设置字体、字号和文字颜色。保留已有工具栏布局。
@@ -48,7 +48,7 @@
 
 **Xournal++ Personal Edition · Changelog**
 
-### v1.0.5 · Unreleased
+### [v1.0.5](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.5) · 2026-12-24
 
 - Rectangle selection now picks up an entire stroke, text box or image on partial overlap. Lasso behavior is unchanged.
 - The **Aa** button beside the text tool opens font, size and text color settings together. Existing toolbar layouts are preserved.
