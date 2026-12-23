@@ -719,7 +719,8 @@ auto XojPageView::onButtonReleaseEvent(const PositionInputData& pos) -> bool {
 
     if (this->selector) {
         const bool aggregate = pos.isShiftDown() && xournal->getSelection();
-        size_t layerOfFinalizedSel = this->selector->finalize(this->page, aggregate, control->getDocument());
+        const double zoom = xournal->getZoom();
+        size_t layerOfFinalizedSel = this->selector->finalize(this->page, aggregate, control->getDocument(), zoom);
 
         if (layerOfFinalizedSel) {
             xournal->setSelection([&]() {
@@ -735,7 +736,7 @@ auto XojPageView::onButtonReleaseEvent(const PositionInputData& pos) -> bool {
                 }
             }()
                                           .release());
-        } else if (const double zoom = xournal->getZoom(); selector->userTapped(zoom)) {
+        } else if (selector->userTapped(zoom)) {
             if (aggregate) {
                 SelectObject(this).atAggregate(pos.x / zoom, pos.y / zoom);
             } else {

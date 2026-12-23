@@ -12,6 +12,7 @@
 
 class ProgressListener;
 class XmlNode;
+class XojPdfDocument;
 
 // Writes the ZIP container already supported by Xournal++'s document reader.
 class JournalPackage {
@@ -19,6 +20,7 @@ public:
     explicit JournalPackage(const fs::path& path);
     ~JournalPackage();
     void addXml(XmlNode& root, ProgressListener* listener);
+    void addPdf(const XojPdfDocument& pdf);
     void addFile(const std::string& name, const fs::path& path, zip_int32_t compression = ZIP_CM_STORE);
     void addImage(const std::string& name, const GdkPixbuf* image);
     void addPreview(cairo_surface_t* preview);

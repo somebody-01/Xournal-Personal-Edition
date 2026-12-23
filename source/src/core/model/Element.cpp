@@ -112,6 +112,10 @@ auto Element::distanceTo(double x, double y) const -> double {
 }
 
 auto Element::isInSelection(ShapeContainer* container) const -> bool {
+    if (const auto* box = container->getIntersectionBox()) {
+        return box->intersect(Range(boundingRect())).isValid();
+    }
+
     if (!container->contains(getX(), getY())) {
         return false;
     }

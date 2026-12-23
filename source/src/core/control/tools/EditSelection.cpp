@@ -7,6 +7,7 @@
 #include <memory>     // for make_unique, __sha...
 #include <numeric>    // for reduce
 #include <string>     // for string
+#include <tuple>
 #include <utility>
 
 #include <gdk/gdk.h>  // for gdk_cairo_set_sour...
@@ -211,6 +212,13 @@ static int getBtnWidth(Control* c) {
     return std::max(10, round_cast<int>(c->getZoomControl()->getZoom100Value() * Util::DPI_NORMALIZATION_FACTOR / 8));
 }
 
+// Keep the selection handles apart even for a horizontal or vertical stroke.
+static auto paddedBounds(const Range& bounds) {
+    constexpr double padding = 12.;
+    return std::tuple{bounds.minX - padding, bounds.minY - padding, bounds.getWidth() + 2 * padding,
+                      bounds.getHeight() + 2 * padding};
+}
+
 EditSelection::EditSelection(Control* ctrl, InsertionOrder elts, const PageRef& page, Layer* layer, XojPageView* view,
                              const Range& bounds, const Range& snappingBounds):
         snappedBounds(snappingBounds),
@@ -221,12 +229,7 @@ EditSelection::EditSelection(Control* ctrl, InsertionOrder elts, const PageRef& 
         undo(ctrl->getUndoRedoHandler()),
         snappingHandler(ctrl->getSettings()) {
     snappingHandler.setPageRef(page);
-    // make the visible bounding box large enough so that anchors do not collapse even for horizontal/vertical strokes
-    const double PADDING = 12.;
-    x = bounds.minX - PADDING;
-    y = bounds.minY - PADDING;
-    width = bounds.getWidth() + 2 * PADDING;
-    height = bounds.getHeight() + 2 * PADDING;
+    std::tie(x, y, width, height) = paddedBounds(bounds);
 
     this->contents = std::make_unique<EditSelectionContents>(this->getRect(), this->snappedBounds, this->sourcePage,
                                                              this->sourceLayer, this->view);
@@ -432,11 +435,31 @@ auto EditSelection::setLineStyle(LineStyle style) -> UndoActionPtr { return this
  */
 auto EditSelection::setColor(Color color) -> UndoActionPtr { return this->contents->setColor(color); }
 
-/**
- * Sets the font of all containing text elements, return an undo action
- * (or nullptr if there are no Text elements)
- */
-auto EditSelection::setFont(const XojFont& font) -> UndoActionPtr { return this->contents->setFont(font); }
+auto EditSelection::setTextStyle(const XojFont* font, std::optional<Color> color) -> UndoActionPtr {
+    if (!font) {
+        return contents->setTextStyle(nullptr, color);
+    }
+    const auto& items = getInsertionOrder();
+    if (std::none_of(items.begin(), items.end(), [](const auto& item) { return item.e->getType() == ELEMENT_TEXT; })) {
+        return nullptr;
+    }
+
+    // Apply pending transforms first so an earlier resize does not scale the newly chosen font size.
+    contents->replaceInsertionOrder(makeMoveEffective());
+    auto action = contents->setTextStyle(font, color);
+
+    // The backing surface uses the selection dimensions. Remeasure it to avoid clipping larger text.
+    auto [bounds, snapping] = SelectionFactory::computeBoxes(getInsertionOrder());
+    std::tie(x, y, width, height) = paddedBounds(bounds);
+    snappedBounds = Rectangle<double>(snapping);
+    auto updated = std::make_unique<EditSelectionContents>(getRect(), snappedBounds, sourcePage, sourceLayer, view);
+    updated->replaceInsertionOrder(contents->stealInsertionOrder());
+    contents = std::move(updated);
+    rotation = 0;
+    cairo_matrix_init_identity(&cmatrix);
+    view->getXournal()->repaintSelection();
+    return action;
+}
 
 /**
  * Fills de undo item if the selection is deleted

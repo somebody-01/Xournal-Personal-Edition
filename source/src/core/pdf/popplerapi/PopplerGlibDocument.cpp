@@ -57,6 +57,7 @@ auto PopplerGlibDocument::save(fs::path const& file, GError** error) const -> bo
     if (!uri) {
         return false;
     }
+    std::lock_guard guard(*mutex);
     return poppler_document_save(document, uri->c_str(), error);
 }
 

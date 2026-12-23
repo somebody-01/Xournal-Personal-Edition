@@ -11,6 +11,7 @@
 
 #pragma once
 
+#include <functional>
 #include <memory>
 #include <string>  // for string, allocator
 
@@ -37,6 +38,7 @@ public:
 public:
     std::string getToolDisplayName() const override;
     void setPopoverFactory(const PopoverFactory* factory);
+    void setCompanionFactory(std::function<GtkWidget*()> factory);
     void enableWidthPresetEditor(Control* control) { widthPresetControl = control; }
 
 protected:
@@ -49,6 +51,8 @@ protected:
     std::string description;
     /// @brief If set, a MenuButton is added with this popover
     const PopoverFactory* popoverFactory = nullptr;
+    /// Optional second action grouped with this tool so they move together during customization.
+    std::function<GtkWidget*()> companionFactory;
     std::string actionName;
     /// @brief If set, the action target value the button corresponds to
     xoj::util::GVariantSPtr target;

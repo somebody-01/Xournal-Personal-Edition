@@ -18,6 +18,7 @@
 #include <gdk/gdk.h>  // for GdkRectangle
 
 #include "util/Color.h"                     // for Color
+#include "util/Range.h"                     // for Range
 #include "util/Rectangle.h"                 // for Rectangle
 #include "util/serializing/Serializable.h"  // for Serializable
 
@@ -29,6 +30,9 @@ enum ElementType { ELEMENT_STROKE = 1, ELEMENT_IMAGE, ELEMENT_TEXIMAGE, ELEMENT_
 class ShapeContainer {
 public:
     virtual bool contains(double x, double y) const = 0;
+
+    /// A drag rectangle selects by intersection. Other shapes require full containment.
+    virtual const Range* getIntersectionBox() const { return nullptr; }
 
     virtual ~ShapeContainer() = default;
 };

@@ -31,6 +31,7 @@ public:
     std::string getToolDisplayName() const override;
 
     xoj::util::WidgetSPtr createItem(bool horizontal) override;
+    static GtkWidget* createCompactButton(ActionDatabase& db);
 
 private:
     ActionRef gAction;  ///< Points to the GAction corresponding to Action::FONT

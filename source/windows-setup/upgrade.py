@@ -86,7 +86,8 @@ def _inventory(previous, payload, version, size_kib):
     required = [launcher]
     if personal:
         required.append(r'bin\xournalpp.exe')
-        if r'personal-defaults\settings.xml' not in old:
+        # Starting with v1.0.4 the defaults are built into the application.
+        if spec['version'] == 'v1.0.3' and r'personal-defaults\settings.xml' not in old:
             raise ValueError('Missing the old optional defaults inventory')
     if any(k.casefold() not in old or k.casefold() not in new for k in required):
         raise ValueError('Incomplete application inventory')

@@ -21,9 +21,9 @@ endif()
 ## Project related Variables
 ## Also update changelog in debian folder!
 project(xournalpp
-        VERSION 1.0.4
-        DESCRIPTION "Xournal++ - Open source hand note-taking program"
-        HOMEPAGE_URL "https://xournalpp.github.io/"
+        VERSION 1.0.5
+        DESCRIPTION "Xournal++ Personal"
+        HOMEPAGE_URL "https://github.com/somebody-01/Xournal-Personal-Edition"
         LANGUAGES CXX C)
 # according to https://cmake.org/cmake/help/latest/command/project.html we must fix the suffix:
 # And https://gitlab.kitware.com/cmake/cmake/-/issues/16716 is still open:

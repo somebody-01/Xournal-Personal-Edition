@@ -18,6 +18,7 @@
 #include "model/Element.h"                        // for Element, ELEMENT_ST...
 #include "model/LineStyle.h"                      // for LineStyle
 #include "model/Point.h"                          // for Point, Point::NO_PR...
+#include "model/StrokeSelection.h"
 #include "util/Assert.h"                          // for xoj_assert
 #include "util/BasePointerIterator.h"             // for BasePointerIterator
 #include "util/Interval.h"                        // for Interval
@@ -233,6 +234,19 @@ auto Stroke::getWidth() const -> double { return this->width; }
 auto Stroke::rescaleWithMirror() const -> bool { return true; }
 
 auto Stroke::isInSelection(ShapeContainer* container) const -> bool {
+    if (const auto* box = container->getIntersectionBox()) {
+        if (points.empty()) {
+            return false;
+        }
+        // StrokeView draws highlighters with a constant width, even if imported with pressure.
+        const bool ignorePressure = toolType == StrokeTool::HIGHLIGHTER && hasPressure();
+        // Diagonal square caps can extend beyond the cached axis-aligned stroke bounds.
+        if (!ignorePressure && capStyle != StrokeCapStyle::SQUARE && !box->intersect(Range(boundingRect())).isValid()) {
+            return false;
+        }
+        return xoj::selection::intersectsStroke(*box, points, width, fill > 0, capStyle, !ignorePressure);
+    }
+
     for (auto&& p: this->points) {
         double px = p.x;
         double py = p.y;

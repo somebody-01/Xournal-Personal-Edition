@@ -14,6 +14,7 @@
 
 #include <array>
 #include <memory>  // for unique_ptr
+#include <optional>
 #include <string>
 #include <utility>  // for pair
 #include <vector>   // for vector
@@ -185,11 +186,8 @@ public:
      */
     UndoActionPtr setColor(Color color);
 
-    /**
-     * Sets the font of all containing text elements, return an undo action
-     * (or nullptr if there are no Text elements)
-     */
-    UndoActionPtr setFont(const XojFont& font);
+    /// Changes only the requested text properties. Returns nullptr if nothing changed.
+    UndoActionPtr setTextStyle(const XojFont* font, std::optional<Color> color);
 
     /**
      * Fills the undo item if the selection is deleted

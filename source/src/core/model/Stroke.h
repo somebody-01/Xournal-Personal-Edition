@@ -20,6 +20,7 @@
 #include "AudioElement.h"  // for AudioElement
 #include "LineStyle.h"     // for LineStyle
 #include "Point.h"         // for Point
+#include "StrokeCapStyle.h"
 
 class Element;
 class ObjectInputStream;
@@ -39,13 +40,6 @@ public:
 private:
     Value value = PEN;
 };
-
-enum StrokeCapStyle {
-    ROUND = 0,
-    BUTT = 1,
-    SQUARE = 2
-};  // Must match the indices in StrokeView::CAIRO_LINE_CAP
-    // and in EraserHandler::PADDING_COEFFICIENT_CAP
 
 class ErasableStroke;
 struct PaddedBox;

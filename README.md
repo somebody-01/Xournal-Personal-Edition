@@ -2,9 +2,19 @@
 
 # Xournal++ 个人版
 
-这是我基于官方 [Xournal++ v1.3.8](https://github.com/xournalpp/xournalpp/releases/tag/v1.3.8) 源码开发的个人版，可以作为完整的 Windows 应用独立安装。程序内置 Goodnotes 可编辑 PDF 导入、快捷动作和自定义笔宽。导入笔记后，可以继续改文字、移动图片、擦除手写笔迹，也可以一键切换常用的笔和颜色。
+Xournal++ 个人版是一款可独立安装的 Windows 笔记应用，基于 [Xournal++](https://github.com/xournalpp/xournalpp) 开发。导入 Goodnotes 可编辑 PDF 后，可以继续改文字、移动图片、擦除手写笔迹，也可以一键切换常用的笔和颜色。
 
 **[下载 Windows x64 安装程序 · v1.0.4](https://github.com/somebody-01/Xournal-Personal-Edition/releases/download/v1.0.4/Xournal-Personal-Edition-v1.0.4-Setup-x64.exe)** · [更新日志](CHANGELOG.md)
+
+## v1.0.5 预览（尚未发布）
+
+测试安装包支持从安装向导安装的 v1.0.4 原地升级。先保存笔记并退出个人版。上方下载链接仍是已发布的 v1.0.4。
+
+- **框到一部分就能拖动整项。** 用矩形选择工具框住一段笔迹、文字框的一角或图片的一部分，再拖动选中项。套索选择保持原来的行为。
+- **设置文字样式。** 点文字工具 `T` 旁的 **Aa** 或按 `Ctrl+Shift+F`，选择字体、字号和文字颜色。样式按整个文字框生效。已有字体按钮的自定义布局可直接使用原按钮。
+- **关闭时选择“不保存”。** 放弃本次未保存的更改，保留上次保存的内容。“取消”会回到笔记继续编辑。自动保存将附加的 PDF 写进恢复文件。旧笔记可能仍依赖同名的 `.xopp.bg.pdf`，请勿批量删除。
+
+同时装有两个版本时，双击笔记可能仍会打开官方版。先启动 **Xournal++ Personal**，再按 `Ctrl+O` 打开笔记。v1.0.5 起，标题栏会显示个人版名称和版本号。
 
 ## 第一次安装
 

@@ -39,7 +39,7 @@ class UnrenderedPaletteTabTest: public GtkTest {
         const fs::path palettePath{GET_TESTFILE(u8"palettes/xournalpp.gpl")};
 
         GladeSearchpath gladeSearchPath{};
-        gladeSearchPath.addSearchDirectory(Util::getInstallUiPath());
+        gladeSearchPath.addSearchDirectory(fs::path(GET_UI_FOLDER));
         const std::vector<fs::path> paletteDirectories{palettePath.parent_path()};
         SettingsDialogPaletteTab paletteTab{&gladeSearchPath, paletteDirectories};
         EXPECT_EQ(paletteTab.getSelectedPalette(), std::nullopt);
@@ -57,11 +57,11 @@ class RenderedPaletteTabTest: public GtkTest {
         const fs::path palettePath{GET_TESTFILE(u8"palettes/xournalpp.gpl")};
 
         GladeSearchpath gladeSearchPath{};
-        gladeSearchPath.addSearchDirectory(Util::getInstallUiPath());
+        gladeSearchPath.addSearchDirectory(fs::path(GET_UI_FOLDER));
         const std::vector<fs::path> paletteDirectories{palettePath.parent_path()};
         SettingsDialogPaletteTab paletteTab{&gladeSearchPath, paletteDirectories};
         paletteTab.renderPaletteTab(palettePath);
-        EXPECT_EQ(palettePath.u8string(), paletteTab.getSelectedPalette().value().u8string());
+        EXPECT_EQ(palettePath, paletteTab.getSelectedPalette().value());
     }
 };
 TEST_F(RenderedPaletteTabTest, renderedPaletteTabShouldNotChangeSelectedColorPalette) {}

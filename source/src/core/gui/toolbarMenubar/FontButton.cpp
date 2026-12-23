@@ -19,6 +19,25 @@
 FontButton::FontButton(std::string id, ActionDatabase& db):
         AbstractToolItem(std::move(id), Category::TOOLS), gAction(db.getAction(Action::FONT)) {}
 
+auto FontButton::createCompactButton(ActionDatabase& db) -> GtkWidget* {
+    // Keep vertical toolbars narrow even for long family names.
+    auto* btn = gtk_button_new();
+    gtk_widget_set_can_focus(btn, false);
+    gtk_button_set_child(GTK_BUTTON(btn), gtk_label_new("Aa"));
+    gtk_actionable_set_action_name(GTK_ACTIONABLE(btn),
+                                   (std::string("win.") + Action_toString(Action::SELECT_FONT)).c_str());
+
+    auto update = +[](GObject* action, GParamSpec*, GtkWidget* button) {
+        xoj::util::GVariantSPtr font(g_action_get_state(G_ACTION(action)), xoj::util::adopt);
+        auto tooltip = std::string(_("Text style")) + "  (Ctrl+Shift+F)\n" + g_variant_get_string(font.get(), nullptr);
+        gtk_widget_set_tooltip_text(button, tooltip.c_str());
+    };
+    auto action = db.getAction(Action::FONT);
+    update(G_OBJECT(action.get()), nullptr, btn);
+    g_signal_connect_object(action.get(), "notify::state", G_CALLBACK(update), btn, GConnectFlags(0));
+    return btn;
+}
+
 static GtkWidget* makeChild(const char* desc) {
     XojFont font(desc);
     GtkWidget* box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);

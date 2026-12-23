@@ -2,9 +2,19 @@
 
 # Xournal++ Personal Edition
 
-I built Personal Edition as a complete, standalone Windows app from the [Xournal++ v1.3.8 source code](https://github.com/xournalpp/xournalpp/releases/tag/v1.3.8). It includes a built-in importer for editable PDFs from Goodnotes, shortcut actions and custom tool widths. After importing a notebook, you can edit text, move images and erase handwriting. A single shortcut can switch pens and colors together.
+Personal Edition is a standalone Windows app based on [Xournal++](https://github.com/xournalpp/xournalpp). Import an editable PDF from Goodnotes to edit text, move images and erase handwriting. A single shortcut can switch pens and colors together.
 
 **[Download the Windows x64 installer · v1.0.4](https://github.com/somebody-01/Xournal-Personal-Edition/releases/download/v1.0.4/Xournal-Personal-Edition-v1.0.4-Setup-x64.exe)** · [Changelog](CHANGELOG.md#english)
+
+## v1.0.5 preview (unreleased)
+
+The test installer supports in-place upgrades from v1.0.4 installed with the setup wizard. Save your notes and close Personal Edition first. The download above still points to the published v1.0.4 release.
+
+- **Drag an entire object after selecting part of it.** Draw a selection rectangle across a stroke or over part of a text box or image, then drag the selection. Lasso selection works as before.
+- **Format text.** Click **Aa** beside the `T` tool or press `Ctrl+Shift+F` to choose the font, size and text color. The style applies to the whole text box. Custom layouts with a font button keep that button.
+- **Close without saving.** In Simplified Chinese, choose **不保存** to leave the last saved version intact or **取消** to keep editing. Autosave embeds attached PDFs in the recovery file. Older notes may still rely on a separate `.xopp.bg.pdf` file, so avoid deleting these files in bulk.
+
+If both editions are installed, double-clicking a notebook may still open the official edition. Launch **Xournal++ Personal** and press `Ctrl+O` to open it. Starting with v1.0.5, the title bar identifies the edition and version.
 
 ## First installation
 

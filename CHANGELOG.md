@@ -2,6 +2,14 @@
 
 [English](#english) · [发布流程](RELEASING.md) · [Release process](RELEASING.md#english)
 
+## v1.0.5 · 尚未发布
+
+- 矩形选框与笔迹、文字框或图片部分相交即可选中整项，套索选择保持原样。
+- 文字工具旁增加 **Aa** 入口，可在同一个窗口里设置字体、字号和文字颜色。保留已有工具栏布局。
+- 简体中文关闭提示改为“是否保存对文档的更改？”，用“不保存”代替“丢弃”。
+- 自动保存把附加的 PDF 放入恢复文件，避免在笔记旁另写背景副本。手动保存旧式笔记时保留原有的附件处理方式。
+- 标题栏和“关于”窗口显示个人版名称及版本，作者和许可信息可展开查看。安装向导支持从 v1.0.4 原地升级。
+
 ## [v1.0.4](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.4) · 2026-12-22
 
 - 个人版基于 Xournal++ v1.3.8 源码开发，内置 Goodnotes 可编辑 PDF 导入、快捷动作和自定义笔宽。首次启动时，工具栏自动显示在右侧，普通模式下隐藏侧边栏。布局、笔宽和快捷键都可以在软件里调整。
@@ -39,6 +47,14 @@
 ## English
 
 **Xournal++ Personal Edition · Changelog**
+
+### v1.0.5 · Unreleased
+
+- Rectangle selection now picks up an entire stroke, text box or image on partial overlap. Lasso behavior is unchanged.
+- The **Aa** button beside the text tool opens font, size and text color settings together. Existing toolbar layouts are preserved.
+- The Simplified Chinese close dialog now asks whether to save changes and labels the discard action “不保存”.
+- Autosave embeds attached PDFs in the recovery file to avoid creating extra background files beside notebooks. Manual saves retain the handling of legacy attachments.
+- The title bar and About window identify Personal Edition and its version. Expand the credits to view authors and licensing information. The installer supports in-place upgrades from v1.0.4.
 
 ### [v1.0.4](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.4) · 2026-12-22
 

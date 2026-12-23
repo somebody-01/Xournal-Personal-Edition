@@ -12,7 +12,10 @@ AudioElement::AudioElement(ElementType type): Element(type) {}
 
 AudioElement::~AudioElement() { this->timestamp = 0; }
 
-void AudioElement::setAudioFilename(fs::path fn) { this->audioFilename = std::move(fn); }
+void AudioElement::setAudioFilename(fs::path fn, bool externalLink) {
+    this->audioFilename = std::move(fn);
+    this->externalAudio = externalLink;
+}
 
 auto AudioElement::getAudioFilename() const -> fs::path const& { return this->audioFilename; }
 
@@ -36,13 +39,15 @@ void AudioElement::readSerialized(ObjectInputStream& in) {
 
     this->Element::readSerialized(in);
 
-    this->audioFilename = fs::path(xoj::util::utf8(in.readString()));
+    // The clipboard carries only a path, never the audio bytes. Preserve links
+    // without probing arbitrary clipboard paths while preparing a recovery file.
+    setAudioFilename(fs::path(xoj::util::utf8(in.readString())), true);
     this->timestamp = in.readSizeT();
 
     in.endObject();
 }
 
 void AudioElement::cloneAudioData(const AudioElement* other) {
-    setAudioFilename(other->getAudioFilename());
+    setAudioFilename(other->getAudioFilename(), other->hasExternalAudioLink());
     setTimestamp(other->getTimestamp());
 }

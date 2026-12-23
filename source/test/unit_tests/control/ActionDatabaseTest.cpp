@@ -66,6 +66,16 @@ void exploreMenu(GMenuModel* m) {
             EXPECT_TRUE(pos != 0);
             std::string prefix = value.substr(0, pos);
             std::string action = value.substr(pos + 1);
+            xoj::util::GVariantSPtr target(g_menu_model_get_item_attribute_value(m, i, "target", nullptr),
+                                           xoj::util::adopt);
+            // These parameterless window actions are installed by ActionDatabase and the
+            // built-in shortcut script directly, outside the generated Action enum.
+            if (action == "import-goodnotes-pdf" || action == "check-for-updates" ||
+                action == "open-tablet-action-manager") {
+                EXPECT_EQ(prefix, "win");
+                EXPECT_FALSE(target) << action;
+                continue;
+            }
             auto opta = Action_fromString(action);
             EXPECT_TRUE(opta) << "Invalid action name in menu: \"" << action << "\"";
             if (!opta) {
@@ -73,8 +83,6 @@ void exploreMenu(GMenuModel* m) {
             }
             auto a = opta.value();
 
-            xoj::util::GVariantSPtr target(g_menu_model_get_item_attribute_value(m, i, "target", nullptr),
-                                           xoj::util::adopt);
             if (target) {
                 EXPECT_TRUE(g_variant_type_equal(g_variant_get_type(target.get()), expectedTypes[a]));
             } else {

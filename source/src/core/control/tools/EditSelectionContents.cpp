@@ -12,6 +12,7 @@
 #include "control/Control.h"                      // for Control
 #include "control/settings/Settings.h"            // for Settings
 #include "control/tools/CursorSelectionType.h"    // for CURSOR_SELECTION_TO...
+#include "control/tools/TextStyle.h"
 #include "gui/PageView.h"                         // for XojPageView
 #include "gui/XournalView.h"                      // for XournalView
 #include "model/Element.h"                        // for Element, Element::I...
@@ -23,7 +24,6 @@
 #include "undo/ColorUndoAction.h"                 // for ColorUndoAction
 #include "undo/DeleteUndoAction.h"                // for DeleteUndoAction
 #include "undo/FillUndoAction.h"                  // for FillUndoAction
-#include "undo/FontUndoAction.h"                  // for FontUndoAction
 #include "undo/InsertUndoAction.h"                // for InsertsUndoAction
 #include "undo/LineStyleUndoAction.h"             // for LineStyleUndoAction
 #include "undo/MoveUndoAction.h"                  // for MoveUndoAction
@@ -199,55 +199,13 @@ auto EditSelectionContents::setFill(int alphaPen, int alphaHighligther) -> UndoA
     return nullptr;
 }
 
-/**
- * Sets the font of all containing text elements, return an undo action
- * (or nullptr if there are no Text elements)
- */
-auto EditSelectionContents::setFont(const XojFont& font) -> UndoActionPtr {
-    double x1 = std::numeric_limits<double>::quiet_NaN();
-    double x2 = std::numeric_limits<double>::quiet_NaN();
-    double y1 = std::numeric_limits<double>::quiet_NaN();
-    double y2 = std::numeric_limits<double>::quiet_NaN();
-
-    auto undo = std::make_unique<FontUndoAction>(this->sourcePage, this->sourceLayer);
-
-    for (Element* e: this->selected) {
-        if (e->getType() == ELEMENT_TEXT) {
-            Text* t = dynamic_cast<Text*>(e);
-            undo->addStroke(t, t->getFont(), font);
-
-            if (std::isnan(x1)) {
-                x1 = t->getX();
-                y1 = t->getY();
-                x2 = t->getX() + t->getElementWidth();
-                y2 = t->getY() + t->getElementHeight();
-            } else {
-                // size with old font
-                x1 = std::min(x1, t->getX());
-                y1 = std::min(y1, t->getY());
-
-                x2 = std::max(x2, t->getX() + t->getElementWidth());
-                y2 = std::max(y2, t->getY() + t->getElementHeight());
-            }
-
-            t->setFont(font);
-
-            // size with new font
-            x1 = std::min(x1, t->getX());
-            y1 = std::min(y1, t->getY());
-
-            x2 = std::max(x2, t->getX() + t->getElementWidth());
-            y2 = std::max(y2, t->getY() + t->getElementHeight());
-        }
-    }
-
-    if (!std::isnan(x1)) {
+auto EditSelectionContents::setTextStyle(const XojFont* font, std::optional<Color> color) -> UndoActionPtr {
+    auto undo = xoj::applyTextStyle(selected, font, color, sourcePage, sourceLayer);
+    if (undo) {
         this->deleteViewBuffer();
         this->sourceView->getXournal()->repaintSelection();
-        return undo;
     }
-
-    return nullptr;
+    return undo;
 }
 
 /**
