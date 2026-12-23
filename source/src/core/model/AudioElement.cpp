@@ -14,7 +14,9 @@ AudioElement::~AudioElement() { this->timestamp = 0; }
 
 void AudioElement::setAudioFilename(fs::path fn, bool externalLink) {
     this->audioFilename = std::move(fn);
-    this->externalAudio = externalLink;
+    // The recorder stores a filename relative to the configured audio directory.
+    // Only extracted attachments have an absolute temporary backing file.
+    this->externalAudio = externalLink || (!this->audioFilename.empty() && this->audioFilename.is_relative());
 }
 
 auto AudioElement::getAudioFilename() const -> fs::path const& { return this->audioFilename; }

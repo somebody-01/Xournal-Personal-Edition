@@ -12,6 +12,7 @@
 #include "control/xojfile/SaveHandler.h"
 #include "model/Document.h"
 #include "model/DocumentHandler.h"
+#include "model/Stroke.h"
 #include "model/Text.h"
 #include "model/XojPage.h"
 #include "util/PathUtil.h"
@@ -155,6 +156,12 @@ TEST_F(AutosaveTest, UnnamedPdfKeepsOfflineAudioLinkedAcrossRecoveryAndResave) {
     auto copy = reader.loadDocument(recovery);
     ASSERT_TRUE(copy) << reader.getLastError();
     ASSERT_TRUE(copy->hasEmbeddedPdf());
+    auto stroke = std::make_unique<Stroke>();
+    stroke->setWidth(1);
+    stroke->setPointVector({{10, 20}, {30, 40}});
+    stroke->setAudioFilename("recording.ogg");
+    stroke->setTimestamp(1234);
+    copy->getPage(1)->getSelectedLayer()->addElement(std::move(stroke));
     handler.prepareSave(copy.get(), journal);
     handler.saveTo(journal);
     ASSERT_TRUE(handler.getErrorMessage().empty()) << handler.getErrorMessage();
@@ -168,6 +175,12 @@ TEST_F(AutosaveTest, UnnamedPdfKeepsOfflineAudioLinkedAcrossRecoveryAndResave) {
     EXPECT_EQ(text->getAudioFilename(), audio);
     EXPECT_EQ(text->getTimestamp(), 4321U);
     EXPECT_EQ(text->getText(), "Recorded annotation");
+    auto strokes = saved->getPage(1)->getSelectedLayer()->getElementsView();
+    ASSERT_EQ(strokes.size(), 1U);
+    auto* recorded = dynamic_cast<const Stroke*>(strokes.front());
+    ASSERT_NE(recorded, nullptr);
+    EXPECT_EQ(recorded->getAudioFilename(), fs::path("recording.ogg"));
+    EXPECT_EQ(recorded->getTimestamp(), 1234U);
     EXPECT_FALSE(fs::exists(sidecar));
 }
 
