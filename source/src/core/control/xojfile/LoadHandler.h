@@ -30,6 +30,7 @@
 #include "LoadHandlerHelper.h"
 #include "filesystem.h"  // for path
 
+class AudioElement;
 class Image;
 class Layer;
 class Stroke;
@@ -71,6 +72,7 @@ private:
     void parsePage();
     void parseLayer();
     void parseAudio();
+    void parseAudioReference(AudioElement* element);
 
     void parseStroke();
     void parseText();

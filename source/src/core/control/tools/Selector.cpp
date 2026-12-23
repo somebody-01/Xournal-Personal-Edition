@@ -17,11 +17,14 @@ Selector::Selector(bool multiLayer):
 
 Selector::~Selector() = default;
 
-auto Selector::finalize(PageRef page, bool disableMultilayer, Document* doc) -> size_t {
+auto Selector::finalize(PageRef page, bool disableMultilayer, Document* doc, double zoom) -> size_t {
     this->page = page;
     size_t layerId = 0;
 
-    if (multiLayer && !disableMultilayer) {
+    // Let PageView pick one object on a tap, even if the stylus moved slightly over
+    // intersecting strokes. Still clear the overlay below and keep lasso behavior intact.
+    const bool selectArea = !getIntersectionBox() || !userTapped(zoom);
+    if (selectArea && multiLayer && !disableMultilayer) {
         std::shared_lock lock(*doc);
         const auto layers = page->getLayersView();
         for (auto it = layers.rbegin(); it != layers.rend(); it++) {
@@ -43,7 +46,7 @@ auto Selector::finalize(PageRef page, bool disableMultilayer, Document* doc) -> 
                 break;
             }
         }
-    } else {
+    } else if (selectArea) {
         std::shared_lock lock(*doc);
         const Layer* l = page->getSelectedLayer();
         Element::Index pos = 0;
@@ -75,6 +78,8 @@ RectangularSelector::RectangularSelector(double x, double y, bool multiLayer):
 RectangularSelector::~RectangularSelector() = default;
 
 auto RectangularSelector::contains(double x, double y) const -> bool { return bbox.contains(x, y); }
+
+auto RectangularSelector::getIntersectionBox() const -> const Range* { return &bbox; }
 
 void RectangularSelector::currentPos(double x, double y) {
     bbox = Range(sx, sy);

@@ -1,6 +1,6 @@
 {
   "id": "XournalPP-Personal",
-  "version": "v1.0.3",
+  "version": "v1.0.4",
   "files": {
     "AUTHORS.txt": "99382dc6355226239c262ef992a6f01795bdc39b86871c1baee812701b36162f",
     "bin/gdbus.exe": "ea4205e85754df47c625d8d6fe92157a6d0e2c3b1fd66f69b40b9026a234e1ae",
@@ -110,9 +110,10 @@
     "bin/nss3.dll": "c7209e00020d615b70446f30b11dc0a4906468a8939ed98dda2a07732cbc147b",
     "bin/nssutil3.dll": "575a955cf33d25f8fbcd7947bd05d78e5570149b5f77cbb6f316def7d77952cf",
     "bin/smime3.dll": "8ec2a0693514bb85b9266caf47fed44ab39505607e22122d1f151e538443fd2b",
-    "bin/XournalPP-Personal.exe": "4cfb6eca2634f57f8be33ca65216d4ee061f8122b09959667b7c97518133c046",
-    "bin/xournalpp.exe": "7bca19e4b4807a933c09137406a7b317dcc3c5109679deb838b280f49bae3cc8",
+    "bin/XournalPP-Personal.exe": "d12bfd08ce31d2834ec3e7d26cb30d462c8607caac104e7604c378a95fde7821",
+    "bin/xournalpp.exe": "83c671d61c3baeab03106d2cbd075f4853faf183160d238ba4fa6f7c6b1afccf",
     "bin/zlib1.dll": "93e9243a44c29200eeacaf9658efe2558581770e4b11ca4b500e18e424a6e3b5",
+    "etc/fonts/fonts.conf": "f141c1b89b172d22f213531646c21e288f0ebf3ec46484698896e1b33c626756",
     "lib/gdk-pixbuf-2.0/2.10.0/loaders/io-wmf.dll": "d62c3ac1c224d40e51711518109f63825c5eebe69994d831070ffb19db9110f2",
     "lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-ani.dll": "2d881eb10b457e8877340d87eeb675af19e0cbfc5a8f5e3d35a7a505b393f287",
     "lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-bmp.dll": "47a86c9d5cb30df418ce41b7da54d88e28b7530451ded7450cf869e8c79be6ac",
@@ -175,6 +176,7 @@
     "licenses/crypto++/LICENSE": "78e4010b682cb94187fe0b57e50116d0ba271ef81104d1ddb35c80c3d81e3169",
     "licenses/dav1d/COPYING": "dd92c3c2247c5651606fc23a5e2d6a1ebc5ace9a3e49cbde0e12f05ad1cb1ee5",
     "licenses/dav1d/PATENTS": "335eca574598bf4ca181b12f708d6669e5a5e78c8e1513e5b35fa1f03901484b",
+    "licenses/fontconfig/COPYING": "51a51aa9823704fd90bccc616cdd17ebabb5b2b3e9cbde886ca02c7002288067",
     "licenses/jsoncpp/LICENSE": "cec0db5f6d7ed6b3a72647bd50aed02e13c3377fd44382b96dc2915534c042ad",
     "licenses/kvazaar/LICENSE": "3c1dc3d7f8a3d08c14f4fbe9942f45764d8a21a3296e8d83446f33fd65f21c38",
     "licenses/libde265/COPYING": "02cc1585a20677992e0ba578fa692635dc193735f2691dc81de924b51c4e8020",
@@ -186,14 +188,6 @@
     "licenses/rav1e/PATENTS": "7b14a70c194b19dbd0625e7eac839a63200f67484521ce5e8d8244b127e8907a",
     "licenses/svt-av1/LICENSE": "0acc2fcb27472bdc9aaf8b71f37055bbdac4f54671b7d922f241bd7fcd0dd3e6",
     "licenses/svt-av1/PATENTS.md": "20678ab10402659106dc4c147c97b2a6e94b5c0695415e15a8f195ebc3547922",
-    "personal-defaults/plugin-settings/TabletShortcuts/named-actions-v2.tsv": "dbc2ac3cac4c46ba60cf904eccac7b06191da5104ad8747fc715199a1e5e992a",
-    "personal-defaults/settings.xml": "f9268becbf10d2e18e294386e9b1c0823dcbed99206ba32ce1e0c1904986901b",
-    "personal-defaults/tool-width-presets/eraser-medium.mm": "ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d",
-    "personal-defaults/tool-width-presets/eraser-thick.mm": "f5ca38f748a1d6eaf726b8a42fb575c3c71f1864a8143301782de13da2d9202b",
-    "personal-defaults/tool-width-presets/highlighter-medium.mm": "a6bd56455b535193140855f1ff7445a64f5badf2f58f230f60a59b4ab2315d26",
-    "personal-defaults/tool-width-presets/pen-medium.mm": "cf5745dda58edb56f0f7b991e6076869346e2597e5eefbe93d0f5c801e9c1085",
-    "personal-defaults/tool-width-presets/pen-thick.mm": "f5ca38f748a1d6eaf726b8a42fb575c3c71f1864a8143301782de13da2d9202b",
-    "personal-defaults/toolbar.ini": "0a6011dc65012aa6a0befb9c539bb80821bb5347ab0c791d0c8dd5f827f9b388",
     "share/glib-2.0/codegen/__init__.py": "ce5847073d50383ca7b126d46a0a4461fd76f5fd3d8b1716d35ed14a3f6f3f31",
     "share/glib-2.0/codegen/codegen.py": "7b9e31be7fcc987bc3d5e07865cc30f3b79c57914c20e382c27a722ca42d6f4c",
     "share/glib-2.0/codegen/codegen_docbook.py": "90474d4c922d1ad663cd908eaf6787a9cb05f8e70a615fc29583b2b8a93e4ee0",
@@ -3915,6 +3909,6 @@
     "share/xournalpp/ui/toolbarCustomizeDialog.glade": "d073b9f73350eac7ae51850bf5bff2aab8dd88fa72d1da27293d39d448b5a2d3",
     "share/xournalpp/ui/toolbarManageDialog.glade": "7606c687a978aabcc0ebbfa195d270ca3a2a070843e99b23018c23d86b9b828f",
     "share/xournalpp/ui/xournalpp.css": "be20f16c942478cbf039e85921a560b38e1e30ee6e961cb6ac534ff5e49d6766",
-    "Uninstall.exe": "4a48aabc31f840142583c0b6ca874e207330452f0516b1c47c9514e0e92dd679"
+    "Uninstall.exe": "6f4721d578ee254cf2dd21854b0cab0877950a09f06a5b7c3d2a86019ae97508"
   }
 }

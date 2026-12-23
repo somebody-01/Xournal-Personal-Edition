@@ -399,6 +399,9 @@ TEST(UtilObjectIOStream, testReadStroke) {
             Stroke in_stroke;
             in_stroke.readSerialized(istream);
             assertStrokeEquality(stroke, in_stroke);
+            if (!stroke.getAudioFilename().empty()) {
+                EXPECT_TRUE(in_stroke.hasExternalAudioLink());
+            }
             ++i;
         }
     } catch (const InputStreamException& e) {

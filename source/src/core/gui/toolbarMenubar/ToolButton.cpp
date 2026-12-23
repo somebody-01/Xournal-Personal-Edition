@@ -79,6 +79,11 @@ auto ToolButton::createItem(bool horizontal) -> xoj::util::WidgetSPtr {
                                 }),
                                 menubutton, GConnectFlags(0));
 
+    } else if (auto* companion = companionFactory ? companionFactory() : nullptr) {
+        auto* box = GTK_BOX(gtk_box_new(horizontal ? GTK_ORIENTATION_HORIZONTAL : GTK_ORIENTATION_VERTICAL, 0));
+        gtk_box_append(box, btn);
+        gtk_box_append(box, companion);
+        gtk_container_add(GTK_CONTAINER(it), GTK_WIDGET(box));
     } else {
         gtk_container_add(GTK_CONTAINER(it), GTK_WIDGET(btn));
     }
@@ -118,3 +123,5 @@ auto ToolButton::getNewToolIcon() const -> GtkWidget* {
 }
 
 void ToolButton::setPopoverFactory(const PopoverFactory* factory) { popoverFactory = factory; }
+
+void ToolButton::setCompanionFactory(std::function<GtkWidget*()> factory) { companionFactory = std::move(factory); }

@@ -540,6 +540,25 @@ void LoadHandler::parsePage() {
     }
 }
 
+void LoadHandler::parseAudioReference(AudioElement* element) {
+    if (!isGzFile) {
+        const auto* link = LoadHandlerHelper::getAttrib("audioLink", true, this);
+        if (link && *link) {
+            element->setAudioFilename(fs::path(xoj::util::utf8(link)), true);
+            return;
+        }
+    }
+    const auto* fn = LoadHandlerHelper::getAttrib("fn", true, this);
+    if (fn && *fn) {
+        fs::path path(xoj::util::utf8(fn));
+        if (isGzFile) {
+            element->setAudioFilename(std::move(path), true);
+        } else if (auto tempFile = getTempFileForPath(path); !tempFile.empty()) {
+            element->setAudioFilename(std::move(tempFile));
+        }
+    }
+}
+
 void LoadHandler::parseStroke() {
     auto strokeOwn = std::make_unique<Stroke>();
     this->stroke = strokeOwn.get();
@@ -579,18 +598,7 @@ void LoadHandler::parseStroke() {
     stroke->setColor(color);
 
     /** read stroke timestamps (xopp fileformat) */
-    const auto* fn = LoadHandlerHelper::getAttrib("fn", true, this);
-    if (fn != nullptr && *fn != '\0') {
-        fs::path p(xoj::util::utf8(fn));
-        if (this->isGzFile) {
-            stroke->setAudioFilename(std::move(p));
-        } else {
-            auto tempFile = getTempFileForPath(p);
-            if (!tempFile.empty()) {
-                stroke->setAudioFilename(tempFile);
-            }
-        }
-    }
+    parseAudioReference(stroke);
 
 
     if (this->fileVersion < 4) {
@@ -673,18 +681,7 @@ void LoadHandler::parseText() {
     LoadHandlerHelper::parseColor(sColor, color, this);
     text->setColor(color);
 
-    const auto* fn = LoadHandlerHelper::getAttrib("fn", true, this);
-    if (fn != nullptr && *fn != '\0') {
-        fs::path p(xoj::util::utf8(fn));
-        if (this->isGzFile) {
-            text->setAudioFilename(std::move(p));
-        } else {
-            auto tempFile = getTempFileForPath(p);
-            if (!tempFile.empty()) {
-                text->setAudioFilename(tempFile);
-            }
-        }
-    }
+    parseAudioReference(text);
 
     size_t ts = 0;
     if (LoadHandlerHelper::getAttribSizeT("ts", true, this, ts)) {

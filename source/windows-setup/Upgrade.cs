@@ -169,7 +169,7 @@ internal sealed class Upgrade
 
     readonly string scope, root, stage, title, launcher, oldVersion, newVersion;
     readonly string appKey, arpKey, marker, identity, section;
-    readonly bool personal, machine;
+    readonly bool personal, machine, legacyDefaults;
     readonly int size;
     readonly List<Entry> entries = new List<Entry>();
 
@@ -195,6 +195,7 @@ internal sealed class Upgrade
             newVersion = header[4];
             size = Int32.Parse(header[5], System.Globalization.CultureInfo.InvariantCulture);
             personal = id == "XournalPP-Personal";
+            legacyDefaults = personal && oldVersion == "v1.0.3";
             appKey = personal ? @"Software\XournalPP-Personal" : @"Software\LocalApps\" + id;
             arpKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\" +
                      (personal ? id : "LocalApps." + id);
@@ -250,7 +251,7 @@ internal sealed class Upgrade
         {
             Require(app != null && Names.Equals(Value(app, "InstallDir"), root), Registration);
             CheckArp(arp);
-            if (!personal) return false;
+            if (!legacyDefaults) return false;
             string settings = Value(app, "HasSettings");
             Require(settings == "0" || settings == "1", Registration);
             return settings == "1";
@@ -314,9 +315,12 @@ internal sealed class Upgrade
         string icon = "\"" + Path.Combine(root, launcher) + "\",0";
         using (var app = RegistrationKey(hive, tx, appKey))
         {
-            Require(Names.Equals(Value(app, "InstallDir"), root) &&
-                    Value(app, "HasSettings") == (hadTemplates ? "1" : "0"), Registration);
-            app.DeleteValue("HasSettings", true);
+            Require(Names.Equals(Value(app, "InstallDir"), root), Registration);
+            if (legacyDefaults)
+            {
+                Require(Value(app, "HasSettings") == (hadTemplates ? "1" : "0"), Registration);
+                app.DeleteValue("HasSettings", true);
+            }
         }
         string capabilities = appKey + @"\Capabilities";
         using (var caps = RegistrationKey(hive, tx, capabilities))

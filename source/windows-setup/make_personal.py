@@ -19,6 +19,32 @@ def q(n):
 def remove(names):
     return ['IfFileExists '+q(n)+' 0 +2\nDelete '+q(n) for n in names]
 
+def check_cpp_runtime(folder):
+    """Reject mismatched MinGW runtime libraries before creating an upgrade."""
+    def inspect(filename):
+        return subprocess.check_output(
+            ['objdump', '-p', str(folder / filename)], text=True, errors='replace'
+        )
+
+    # MinGW64 and UCRT64 both ship libstdc++-6.dll but their C++ symbols differ.
+    library = 'libstdc++-6.dll'
+    exports = set(re.findall(r'^\s*\[\s*\d+\]\s+(?:\+base\[\s*\d+\]\s+[\da-fA-F]+\s+)?(\S+)',
+                             inspect(library).split('[Ordinal/Name Pointer] Table')[-1], re.MULTILINE))
+    for program in ('xournalpp.exe', 'XournalPP-Personal.exe'):
+        table = inspect(program)
+        block = re.search(r'DLL Name: ' + re.escape(library) + r'\n(.*?)(?:\n\s*\n|\Z)',
+                          table, re.IGNORECASE | re.DOTALL)
+        if not block:
+            continue  # The program can also be built with a statically linked C++ runtime.
+        imports = set(re.findall(r'^\s*[0-9a-fA-F]+\s+(?:<none>\s+)?[0-9a-fA-F]+\s+(\S+)',
+                                 block.group(1), re.MULTILINE))
+        if not imports or not exports:
+            raise ValueError('Cannot inspect the C++ runtime imports for ' + program)
+        missing = imports - exports
+        if missing:
+            raise ValueError(f'{program} requires {len(missing)} missing symbols from {library}. '
+                             'Rebuild with the MinGW64 toolchain matching the Personal runtime.')
+
 def compile_upgrade(output, payload, version, size):
     import importlib.util
     here = Path(__file__).resolve().parent
@@ -44,9 +70,16 @@ def main():
     if scratch.is_relative_to(rt):raise ValueError("Do not build inside payload.")
     payload=scratch/'payload'
     payload.mkdir()
+    # Use the current UI and translation, never older copies from the runtime.
+    # Skip these before creating hard links to avoid modifying the runtime.
+    overlays = {
+        Path('share/xournalpp/ui/about.glade'): source/'ui/about.glade',
+        Path('share/locale/zh_CN/LC_MESSAGES/xournalpp.mo'): build/'po/zh_CN.gmo',
+    }
     for part in ('bin','share','lib','licenses'):
         for p in (rt/part).rglob('*'):
             if not p.is_file():continue
+            if p.relative_to(rt) in overlays:continue
             if p.name.lower().endswith(('.dll.a','.pdb','.lib','.bak','.tmp','.log')):continue
             if p.name.lower() in ('gtk3-demo.exe','xournalpp.exe','xournalpp-wrapper.exe','xournalpp-personal.exe'):continue
             if p.name.lower().startswith('gtk3-demo') and p.suffix.lower()=='.png':continue
@@ -57,6 +90,10 @@ def main():
             if os.environ.get('XPP_LINK_WORKFILES')=='1':
                 os.link(p,target)
             else:shutil.copy2(p,target)
+    for name, original in overlays.items():
+        target = payload/name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(original, target)
     if opt.codec_prefix:
         prefix=opt.codec_prefix.resolve()
         for n in CODECS:shutil.copy2(prefix/'bin'/n,payload/'bin'/n)
@@ -77,6 +114,7 @@ def main():
         if not (payload/'bin'/dll).is_file():raise FileNotFoundError(dll)
     for old,new in [('xournalpp.exe','xournalpp.exe'),('xournalpp-wrapper.exe','XournalPP-Personal.exe')]:
         shutil.copy2(build/old,payload/'bin'/new)
+    check_cpp_runtime(payload/'bin')
     shutil.copy2(source/'LICENSE',payload/'LICENSE.txt')
     shutil.copy2(source/'AUTHORS',payload/'AUTHORS.txt')
     json_license=payload/'licenses/jsoncpp/LICENSE'

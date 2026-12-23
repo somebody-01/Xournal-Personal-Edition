@@ -30,8 +30,9 @@ public:
     void setTimestamp(size_t timestamp);
     size_t getTimestamp() const;
 
-    void setAudioFilename(fs::path fn);
+    void setAudioFilename(fs::path fn, bool externalLink = false);
     auto getAudioFilename() const -> fs::path const&;
+    bool hasExternalAudioLink() const { return externalAudio; }
 
 protected:
     void serialize(ObjectOutputStream& out) const override;
@@ -43,4 +44,5 @@ private:
     // Stroke timestamp, to match it to the audio stream
     size_t timestamp = 0;
     fs::path audioFilename{};
+    bool externalAudio = false;
 };

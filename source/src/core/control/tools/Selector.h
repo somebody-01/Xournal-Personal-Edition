@@ -35,7 +35,7 @@ public:
     /**
      * @return layerId of selected objects, 0 if there is nothing in RectSelection
      */
-    size_t finalize(PageRef page, bool disableMultilayer, Document* doc);
+    size_t finalize(PageRef page, bool disableMultilayer, Document* doc, double zoom);
 
     virtual void currentPos(double x, double y) = 0;
     virtual bool userTapped(double zoom) const = 0;
@@ -75,6 +75,7 @@ public:
 public:
     void currentPos(double x, double y) override;
     bool contains(double x, double y) const override;
+    const Range* getIntersectionBox() const override;
     bool userTapped(double zoom) const override;
     const std::vector<BoundaryPoint>& getBoundary() const override;
 

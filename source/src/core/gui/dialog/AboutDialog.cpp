@@ -8,20 +8,17 @@
 #include "util/i18n.h"               // for _
 
 #include "config-git.h"  // for GIT_COMMIT_ID
-#include "config.h"      // for PROJECT_VERSION
+#include "config.h"      // for PROJECT_HOMEPAGE_URL, PROJECT_VERSION
 
 class GladeSearchpath;
 
 constexpr auto UI_FILE = "about.glade";
 constexpr auto UI_DIALOG_NAME = "aboutDialog";
-constexpr auto GIT_REPO = "https://github.com/xournalpp/xournalpp";
-constexpr auto WEBSITE = "https://xournalpp.github.io";
-constexpr auto AUTHORS_LINK = "https://raw.githubusercontent.com/xournalpp/xournalpp/master/AUTHORS";
-constexpr auto LICENCE_LINK = "https://raw.githubusercontent.com/xournalpp/xournalpp/master/LICENSE";
 
 static GtkWindow* constructWindow(GladeSearchpath* gladeSearchPath) {
     Builder builder(gladeSearchPath, UI_FILE);
     GtkWindow* window = GTK_WINDOW(builder.get(UI_DIALOG_NAME));
+    gtk_window_set_title(window, (std::string(_("About")) + " Xournal++ Personal").c_str());
 
     auto insertPropertyKey = [](GtkGrid* grid, std::string&& str, gint top) {
         auto widget = gtk_label_new(nullptr);
@@ -55,12 +52,16 @@ static GtkWindow* constructWindow(GladeSearchpath* gladeSearchPath) {
         insertPropertyValue(infoGrid, gitCommitId.c_str(), 3);
     }
 
-    gtk_box_append(GTK_BOX(builder.get("vboxRepo")), gtk_link_button_new(GIT_REPO));
-    gtk_box_append(GTK_BOX(builder.get("vboxWebsite")), gtk_link_button_new(WEBSITE));
-    gtk_box_append(GTK_BOX(builder.get("vboxCommunity")),
-                   gtk_link_button_new_with_label(AUTHORS_LINK, _("See the full list of contributors")));
-    gtk_box_append(GTK_BOX(builder.get("vboxLicense")),
-                   gtk_link_button_new_with_label(LICENCE_LINK, _("GNU GPLv2 or later")));
+    gtk_box_append(GTK_BOX(builder.get("vboxRepo")),
+                   gtk_link_button_new_with_label(PROJECT_HOMEPAGE_URL, "Xournal++ Personal · GitHub"));
+
+    const auto creditsLabel = std::string(_("Authors")) + " · " + _("License");
+    gtk_expander_set_label(GTK_EXPANDER(builder.get("credits")), creditsLabel.c_str());
+    auto* credits = GTK_BOX(builder.get("creditsBox"));
+    const auto source = std::string(PROJECT_HOMEPAGE_URL) + "/blob/main/source/";
+    gtk_box_append(credits, gtk_link_button_new_with_label((source + "AUTHORS").c_str(),
+                                                           _("See the full list of contributors")));
+    gtk_box_append(credits, gtk_link_button_new_with_label((source + "LICENSE").c_str(), _("GNU GPLv2 or later")));
 
     g_signal_connect_swapped(GTK_BUTTON(builder.get("closebutton")), "clicked", G_CALLBACK(gtk_window_close), window);
 

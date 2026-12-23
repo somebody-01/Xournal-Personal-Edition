@@ -214,10 +214,20 @@ FunctionEnd
 Function RunUpgrade
     SetOutPath "$PLUGINSDIR"
     DetailPrint "正在核对原程序文件并应用升级，请稍候。"
-    ClearErrors
-    ExecWait '"$PLUGINSDIR\Upgrade.exe" "$UpgradeScope" "$PreviousDir" "$INSTDIR"' $UpgradeResult
-    IfErrors 0 +2
-    StrCpy $UpgradeResult 14
+    ; NSIS can abbreviate the user profile in $TEMP. The helper requires a
+    ; normalized path and separately pins and validates every directory.
+    ; Keep the original $INSTDIR intact for CleanUpgrade.
+    StrCpy $0 "$INSTDIR"
+    System::Call 'kernel32::GetLongPathNameW(w r0, w .r1, i ${NSIS_MAX_STRLEN})i.r2'
+    ${If} $2 == 0
+    ${OrIf} $2 >= ${NSIS_MAX_STRLEN}
+        StrCpy $UpgradeResult 10
+    ${Else}
+        ClearErrors
+        ExecWait '"$PLUGINSDIR\Upgrade.exe" "$UpgradeScope" "$PreviousDir" "$1"' $UpgradeResult
+        IfErrors 0 +2
+        StrCpy $UpgradeResult 14
+    ${EndIf}
     Call CleanUpgrade
     ; Code 17 is a committed upgrade with leftover backup files.
     ${If} $UpgradeResult == 0

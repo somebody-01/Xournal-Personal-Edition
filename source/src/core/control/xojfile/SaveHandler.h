@@ -33,6 +33,7 @@ class Layer;
 class OutputStream;
 class Stroke;
 class XmlAudioNode;
+class XojPdfDocument;
 
 class SaveHandler {
 public:
@@ -42,6 +43,8 @@ public:
 public:
     /// Prepare an XML tree corresponding to the document - Needs read-only access to the Document
     void prepareSave(const Document* doc, const fs::path& target);
+    /// Recovery files must not create PDF attachments alongside the user's notebook.
+    void prepareAutosave(const Document* doc, const fs::path& target);
     /// Writes the XML to the given path. Does not access the Document instance
     void saveTo(const fs::path& filepath, ProgressListener* listener = nullptr);
     /**
@@ -54,7 +57,11 @@ public:
     void updateDocumentInfo(Document* doc);
 
     const std::string& getErrorMessage();
-    bool writesPackage() const { return static_cast<bool>(embeddedPdf); }
+    bool writesPackage() const { return embeddedPdf || recoveryPdf; }
+
+private:
+    void prepare(const Document* doc, const fs::path& target, bool autosave);
+    std::shared_ptr<const XojPdfDocument> recoveryPdf;
 
 protected:
     bool allowPackage;

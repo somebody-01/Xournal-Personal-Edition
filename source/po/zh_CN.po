@@ -169,6 +169,14 @@ msgstr "缺少 PDF 背景文件"
 msgid "Select font"
 msgstr "选择字体"
 
+#: ../src/core/control/Control.cpp
+msgid "Text style"
+msgstr "文字样式"
+
+#: ../src/core/control/Control.cpp
+msgid "Text color"
+msgstr "文字颜色"
+
 #: ../src/core/control/Control.cpp:1950
 #: ../src/core/gui/toolbarMenubar/ColorSelectorToolItem.cpp:57
 msgid "Select color"
@@ -184,11 +192,11 @@ msgstr "文档已删除。"
 
 #: ../src/core/control/Control.cpp:2117
 msgid "This document is not saved yet."
-msgstr "此文档尚未保存。"
+msgstr "是否保存对文档的更改？"
 
 #: ../src/core/control/Control.cpp:2119
 msgid "Save As..."
-msgstr "另存为..."
+msgstr "保存"
 
 #: ../src/core/control/Control.cpp:2119 ../src/core/control/jobs/SaveJob.cpp:25
 #: ../src/core/gui/dialog/XojSaveDlg.cpp:85
@@ -198,7 +206,7 @@ msgstr "保存"
 
 #: ../src/core/control/Control.cpp:2122
 msgid "Discard"
-msgstr "丢弃"
+msgstr "不保存"
 
 #: ../src/core/control/Control.cpp:2207
 msgid "Creating Gtk demo subprocess failed: {1} (exit code: {2})"

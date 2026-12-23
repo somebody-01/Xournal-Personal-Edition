@@ -9,6 +9,7 @@
 
 #include "config.h"
 #include "control/xml/XmlNode.h"
+#include "pdf/base/XojPdfDocument.h"
 #include "util/OutputStream.h"
 #include "util/PathUtil.h"
 
@@ -87,6 +88,17 @@ void JournalPackage::addXml(XmlNode& root, ProgressListener* listener) {
     root.writeOut(&xml, listener);
     xml.close();
     addFile("content.xml", path, ZIP_CM_DEFLATE);
+}
+
+void JournalPackage::addPdf(const XojPdfDocument& pdf) {
+    const auto path = scratch / "bg.pdf";
+    GError* error = nullptr;
+    if (!pdf.save(path, &error) || error) {
+        std::string message = error ? error->message : "Could not save the recovery PDF";
+        g_clear_error(&error);
+        throw std::runtime_error(message);
+    }
+    addFile("attachments/bg.pdf", path);
 }
 
 void JournalPackage::addImage(const std::string& name, const GdkPixbuf* image) {

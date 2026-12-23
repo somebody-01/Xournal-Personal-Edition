@@ -46,11 +46,25 @@ SaveHandler::SaveHandler(bool allowPackage): allowPackage(allowPackage) {
 }
 
 void SaveHandler::prepareSave(const Document* doc, const fs::path& target) {
+    prepare(doc, target, false);
+}
+
+void SaveHandler::prepareAutosave(const Document* doc, const fs::path& target) {
+    prepare(doc, target, true);
+}
+
+void SaveHandler::prepare(const Document* doc, const fs::path& target, bool autosave) {
     backgroundImages.clear();
     packageAudio.clear();
     packagePreview.reset();
     errorMessage.clear();
     embeddedPdf = allowPackage ? doc->getEmbeddedPdfSource() : nullptr;
+    recoveryPdf.reset();
+    if (autosave && allowPackage && !embeddedPdf && doc->isAttachPdf()) {
+        // Retain the loaded PDF until the recovery package is written, even if the
+        // user closes the document or changes its background in the meantime.
+        recoveryPdf = std::make_shared<XojPdfDocument>(doc->getPdfDocument());
+    }
 
     this->firstPdfPageVisited = false;
     this->attachBgId = 1;
@@ -60,7 +74,7 @@ void SaveHandler::prepareSave(const Document* doc, const fs::path& target) {
     writeHeader();
 
     auto preview = doc->getPreview();
-    if (preview && embeddedPdf) {
+    if (preview && writesPackage()) {
         packagePreview = preview;
     } else if (preview) {
         auto* image = new XmlImageNode("preview");
@@ -96,7 +110,14 @@ void SaveHandler::writeTimestamp(XmlAudioNode* xmlAudioNode, const AudioElement*
     if (!audioElement->getAudioFilename().empty()) {
         /** set stroke timestamp value to the XmlPointNode */
         xmlAudioNode->setAttrib("ts", audioElement->getTimestamp());
-        if (embeddedPdf) {
+        // A legacy document references recordings by path. Do not read those files
+        // into a recovery archive or fail the entire autosave if a link is offline.
+        if (writesPackage() && (recoveryPdf || audioElement->hasExternalAudioLink())) {
+            const auto path = audioElement->getAudioFilename().generic_u8string();
+            xmlAudioNode->setAttrib("audioLink", char_cast(path.c_str()));
+            return;
+        }
+        if (writesPackage()) {
             // The package reader resolves audio declarations before reading the strokes.
             auto [it, inserted] = packageAudio.try_emplace(audioElement->getAudioFilename());
             if (inserted) {
@@ -253,7 +274,7 @@ void SaveHandler::visitPage(XmlNode* root, ConstPageRef p, const Document* doc, 
         if (!firstPdfPageVisited) {
             firstPdfPageVisited = true;
 
-            if (embeddedPdf) {
+            if (writesPackage()) {
                 background->setAttrib("domain", "attach");
                 background->setAttrib("filename", "attachments/bg.pdf");
             } else if (doc->isAttachPdf()) {
@@ -350,11 +371,13 @@ void SaveHandler::writeBackgroundName(XmlNode* background, ConstPageRef p) {
 }
 
 void SaveHandler::saveTo(const fs::path& filepath, ProgressListener* listener) {
-    if (embeddedPdf) {
+    if (writesPackage()) {
         try {
             JournalPackage package(filepath);
             package.addXml(*root, listener);
-            if (firstPdfPageVisited) {
+            if (firstPdfPageVisited && recoveryPdf) {
+                package.addPdf(*recoveryPdf);
+            } else if (firstPdfPageVisited) {
                 package.addFile("attachments/bg.pdf", *embeddedPdf);
             }
             if (packagePreview) {

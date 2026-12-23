@@ -52,6 +52,7 @@
 #include "gui/dialog/SelectBackgroundColorDialog.h"              // for Sele...
 #include "gui/dialog/SelectOpacityDialog.h"                      // for Opac...
 #include "gui/dialog/SettingsDialog.h"                           // for Sett...
+#include "gui/dialog/TextStyleDialog.h"
 #include "gui/dialog/ToolbarManageDialog.h"                      // for Tool...
 #include "gui/dialog/XojOpenDlg.h"                               // for XojO...
 #include "gui/dialog/XojSaveDlg.h"                               // for XojS...
@@ -1939,21 +1940,26 @@ void Control::setCurrentState(size_t state) {
 
 void Control::showFontDialog() {
     this->actionDB->enableAction(Action::SELECT_FONT, false);  // Only one dialog
-    auto* dlg = gtk_font_chooser_dialog_new(_("Select font"), GTK_WINDOW(this->win->getWindow()));
-    gtk_font_chooser_set_font(GTK_FONT_CHOOSER(dlg), settings->getFont().asString().c_str());
-
-    auto popup = xoj::popup::PopupWindowWrapper<XojMsgBox>(
-            GTK_DIALOG(dlg),
-            [this, dlg](int response) {
-                if (response == GTK_RESPONSE_OK) {
-                    auto font =
-                            xoj::util::OwnedCString::assumeOwnership(gtk_font_chooser_get_font(GTK_FONT_CHOOSER(dlg)));
-                    this->actionDB->fireChangeActionState(Action::FONT, font.get());
-                }
+    const Text* current = nullptr;
+    if (auto* editor = getTextEditor()) {
+        current = editor->getTextElement();
+    } else if (auto* selection = win->getXournal()->getSelection()) {
+        for (const auto* element: selection->getElementsView()) {
+            if ((current = dynamic_cast<const Text*>(element))) {
+                break;
+            }
+        }
+    }
+    const auto& font = current ? current->getFont() : settings->getFont();
+    auto color = current ? current->getColor() : toolHandler->getTool(TOOL_TEXT).getColor();
+    auto popup = xoj::popup::PopupWindowWrapper<TextStyleDialog>(
+            font, color, [this](const XojFont* selectedFont, std::optional<Color> selectedColor) {
                 this->actionDB->enableAction(Action::SELECT_FONT, true);
-            },
-            XojMsgBox::IMMEDIATE);  // We need IMMEDIATE so accessing GTK_FONT_CHOOSER(dlg) is not UB
-    popup.show(GTK_WINDOW(this->win->getWindow()));
+                if (selectedFont || selectedColor) {
+                    applyTextStyle(selectedFont, selectedColor);
+                }
+            });
+    popup.show(getGtkWindow());
 }
 
 void Control::showColorChooserDialog() {
@@ -1999,7 +2005,8 @@ void Control::updateWindowTitle() {
     }
     this->doc->unlock_shared();
 
-    title += " - Xournal++";
+    title += " - Xournal++ Personal v";
+    title += PROJECT_VERSION;
 
     gtk_window_set_title(getGtkWindow(), title.c_str());
 }
@@ -2511,17 +2518,31 @@ void Control::setToolSize(ToolSize size) {
     this->toolHandler->setSize(size);
 }
 
-void Control::fontChanged(const XojFont& font) {
-    settings->setFont(font);
+void Control::fontChanged(const XojFont& font) { applyTextStyle(&font, std::nullopt); }
 
-    if (this->win) {
-        if (EditSelection* sel = this->win->getXournal()->getSelection(); sel) {
-            undoRedo->addUndoAction(UndoActionPtr(sel->setFont(font)));
+void Control::applyTextStyle(const XojFont* font, std::optional<Color> color) {
+    if (font) {
+        settings->setFont(*font);
+        setFontSelected(*font);
+    }
+    if (color) {
+        // The active tool can be a pen or a selection tool. Only update the text tool's color.
+        toolHandler->getTool(TOOL_TEXT).setColor(*color);
+        if (toolHandler->getToolType() == TOOL_TEXT) {
+            toolHandler->getActiveTool()->setColor(*color);
+            toolColorChanged();
         }
     }
 
-    if (TextEditor* editor = getTextEditor(); editor) {
-        editor->setFont(font);
+    if (auto* editor = getTextEditor()) {
+        if (font) {
+            editor->setFont(*font);
+        }
+        if (color) {
+            editor->setColor(*color);
+        }
+    } else if (auto* selection = win ? win->getXournal()->getSelection() : nullptr) {
+        undoRedo->addUndoAction(selection->setTextStyle(font, color));
     }
 }
 

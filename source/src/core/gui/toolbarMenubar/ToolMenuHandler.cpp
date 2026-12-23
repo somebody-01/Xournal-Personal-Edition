@@ -480,7 +480,16 @@ void ToolMenuHandler::initToolItems() {
     emplaceCustomItemWithTarget("HIGHLIGHTER", Cat::TOOLS, Action::SELECT_TOOL, TOOL_HIGHLIGHTER, "tool-highlighter",
                                 _("Highlighter"));
 
-    emplaceCustomItemWithTarget("TEXT", Cat::TOOLS, Action::SELECT_TOOL, TOOL_TEXT, "tool-text", _("Text"));
+    auto& text = emplaceItem<ToolButton>("TEXT", Cat::TOOLS, Action::SELECT_TOOL, makeGVariant(TOOL_TEXT),
+                                         iconName("tool-text"), _("Text"));
+    text.setCompanionFactory([this]() -> GtkWidget* {
+        // Existing Personal profiles keep their toolbar.ini. Leave dedicated font controls in place.
+        auto* window = control->getWindow();
+        if (!window || layoutContains(window->getSelectedToolbar(), "SELECT_FONT")) {
+            return nullptr;
+        }
+        return FontButton::createCompactButton(*control->getActionDatabase());
+    });
     emplaceCustomItem("MATH_TEX", Cat::TOOLS, Action::TEX, "tool-math-tex", _("Add/Edit TeX"));
     emplaceCustomItemWithTarget("IMAGE", Cat::TOOLS, Action::SELECT_TOOL, TOOL_IMAGE, "tool-image", _("Image"));
     emplaceCustomItem("DEFAULT_TOOL", Cat::TOOLS, Action::SELECT_DEFAULT_TOOL, "default", _("Default Tool"));

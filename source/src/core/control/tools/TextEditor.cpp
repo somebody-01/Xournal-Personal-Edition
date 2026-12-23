@@ -206,6 +206,7 @@ void TextEditor::setFont(XojFont font) {
 }
 
 void TextEditor::afterFontChange() {
+    this->control->setFontSelected(this->textElement->getFont());
     this->textElement->updatePangoFont(this->layout.get());
     this->computeVirtualCursorPosition();
     this->repaintEditor();

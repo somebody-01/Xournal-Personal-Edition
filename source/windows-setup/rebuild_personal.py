@@ -1,4 +1,4 @@
-"""Offline rebuild using the matching installer archive. Requires mingw-w64-x86_64-jsoncpp."""
+"""Offline rebuild using the v1.0.5 or v1.0.4 runtime. Requires mingw-w64-x86_64-jsoncpp."""
 from pathlib import Path
 import os, sys, subprocess, argparse, hashlib
 def main():
@@ -19,7 +19,11 @@ def main():
     for f in [setup,seven,nsis,cmake,ninja,mingw/'bin/g++.exe']:
         if not f.is_file():raise FileNotFoundError(f)
     with setup.open('rb') as stream:
-        if hashlib.file_digest(stream,'sha256').hexdigest()!='6d20c72cc5e4c3b7ac811f76f4ea2969462efa2ba28ef8a2d8fe860a54e9486b':raise ValueError('Use the matching Personal setup in this release.')
+        if hashlib.file_digest(stream, 'sha256').hexdigest() not in {
+            '6d20c72cc5e4c3b7ac811f76f4ea2969462efa2ba28ef8a2d8fe860a54e9486b',
+            'bbf08f0f837fb6d6209835e5aa72eea960f4bca8b6a23d76fafd010551125fb1',
+        }:
+            raise ValueError('Use the v1.0.5 or v1.0.4 Personal installer for the runtime.')
     root.mkdir(parents=True,exist_ok=False)
     env=os.environ.copy()
     env['PATH']=os.pathsep.join([str(mingw/'bin'),str(mingw.parent/'usr/bin'),str(Path(env['WINDIR'])/'System32'),env['WINDIR']])
@@ -35,7 +39,7 @@ def main():
     run(cmake,'-G','Ninja','-S',source,'-B',b,'-DENABLE_GTEST=OFF','-DENABLE_CPPTRACE=OFF',
         '-DCMAKE_BUILD_TYPE=Release',f'-DCMAKE_CXX_FLAGS_RELEASE=-O1 -DNDEBUG -ffile-prefix-map={source.as_posix()}=. -ffile-prefix-map={root.as_posix()}=. -ffile-prefix-map={mingw.parent.as_posix()}=/msys64',f'-DCMAKE_C_FLAGS_RELEASE=-O1 -DNDEBUG -ffile-prefix-map={source.as_posix()}=. -ffile-prefix-map={root.as_posix()}=. -ffile-prefix-map={mingw.parent.as_posix()}=/msys64',
         '-DFETCHCONTENT_FULLY_DISCONNECTED=ON','-DCMAKE_DISABLE_FIND_PACKAGE_Git=TRUE','-DCMAKE_INSTALL_PREFIX=C:/XournalPersonal')
-    run(ninja,'-C',b,'-j',args.jobs,'xournalpp','xournalpp-wrapper')
+    run(ninja,'-C',b,'-j',args.jobs,'xournalpp','xournalpp-wrapper','po/zh_CN.gmo')
     run(sys.executable,'-I','-B',source/'windows-setup/make_personal.py','--source',source,'--build',b,
         '--runtime',rt,'--makensis',nsis,'--scratch',root/'scratch',
         '--output',root/'Xournal++-Personal-Rebuilt-x64.exe')

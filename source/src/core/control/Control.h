@@ -176,6 +176,7 @@ public:
 
     void setFontSelected(const XojFont& font);  ///< Modifies the Action state without triggering callbacks
     void fontChanged(const XojFont& font);      ///< Set the font after the user selected a font
+    void applyTextStyle(const XojFont* font, std::optional<Color> color);
 
     void updatePageNumbers(size_t page, size_t pdfPage);
 
