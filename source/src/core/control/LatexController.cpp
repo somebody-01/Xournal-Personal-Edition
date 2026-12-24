@@ -286,7 +286,9 @@ void LatexController::updateStatus() { this->dlg->setCompilationStatus(isValidTe
 void LatexController::deleteOldImage() {
     if (this->selectedElem) {
         auto sel = SelectionFactory::createFromElementOnActiveLayer(control, page, view, selectedElem);
-        this->view->getXournal()->deleteSelection(sel.release());
+        // deleteSelection borrows this temporary selection. Only the active
+        // selection belongs to the view and is destroyed by clearSelection.
+        this->view->getXournal()->deleteSelection(sel.get());
         this->selectedElem = nullptr;
     }
 }
@@ -336,15 +338,15 @@ void LatexController::insertTexImage() {
     xoj_assert(this->isValidTex);
     xoj_assert(this->temporaryRender != nullptr);
 
+    // A replacement must not be snapshotted between removal and insertion.
+    Document::LayerEdit pending(*doc);
     this->control->clearSelectionEndText();
     this->deleteOldImage();
 
-    control->getUndoRedoHandler()->addUndoAction(
-            std::make_unique<InsertUndoAction>(page, layer, this->temporaryRender.get()));
-
-    // Select element
+    auto* inserted = temporaryRender.get();
     auto selection =
             SelectionFactory::createFromFloatingElement(control, page, layer, view, std::move(this->temporaryRender));
+    control->getUndoRedoHandler()->addUndoAction(std::make_unique<InsertUndoAction>(page, layer, inserted));
     view->getXournal()->setSelection(selection.release());
 }
 

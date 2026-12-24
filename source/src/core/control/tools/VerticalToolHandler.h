@@ -16,6 +16,8 @@
 
 #include <cairo.h>  // for cairo_surface_t, cairo_t
 
+#include "model/Document.h"
+#include "model/ElementInsertionPosition.h"
 #include "model/ElementContainer.h"  // for ElementContainer
 #include "model/OverlayBase.h"
 #include "model/PageRef.h"  // for PageRef
@@ -66,6 +68,7 @@ public:
     bool onKeyReleaseEvent(const KeyEvent& event);
 
     std::unique_ptr<MoveUndoAction> finalize();
+    void cancel();
 
     void forEachElement(std::function<void(const Element*)> f) const override;
 
@@ -100,6 +103,7 @@ private:
      * Lastly, redraw the elements to the buffer.
      */
     void adoptElements(Side side);
+    void restoreElements();
 
     /**
      * @brief Get the bounding range of the collection of elements we have adopted
@@ -108,9 +112,10 @@ private:
     Range computeElementsBoundingBox() const;
 
 
+    Document::LayerEdit layerEdit;
     PageRef page;
     Layer* layer;
-    std::vector<ElementPtr> elements;
+    InsertionOrder elements;
     Control* control;
     /**
      * @brief Stores the smallest box containing all the adopted elements.

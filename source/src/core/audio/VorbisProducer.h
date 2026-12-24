@@ -27,11 +27,12 @@ public:
     void abort();
     void stop();
     void seek(int seconds);
+    bool hasReadError() const { return readError.load(); }
 
 private:
     AudioQueue<float>& audioQueue;
     std::thread producerThread{};
 
-    std::atomic<bool> stopProducer{false};
     std::atomic<int> seekSeconds{0};
+    std::atomic<bool> readError{false};
 };

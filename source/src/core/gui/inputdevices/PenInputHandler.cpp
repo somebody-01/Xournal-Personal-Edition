@@ -437,8 +437,17 @@ auto PenInputHandler::actionEnd(InputEvent const& event) -> bool {
         selection->mouseUp();
     }
 
-    // Selections and single-page elements will always work on one page so we need to handle them differently
-    if (this->sequenceStartPage && toolHandler->isSinglePageTool()) {
+    // The spacing tool owns elements on the page where this gesture started.
+    // Releasing over a different page (or the margin) must return them there.
+    // An intervening page delete or move can already have destroyed its view.
+    if (sequenceStartPage && toolHandler->getToolType() == TOOL_VERTICAL_SPACE) {
+        for (const auto& page: xournal->view->getViewPages()) {
+            if (page.get() == sequenceStartPage) {
+                page->onButtonReleaseEvent(getInputDataRelativeToCurrentPage(page.get(), event));
+                break;
+            }
+        }
+    } else if (this->sequenceStartPage && toolHandler->isSinglePageTool()) {
         PositionInputData pos = getInputDataRelativeToCurrentPage(this->sequenceStartPage, event);
         pos.pressure = this->filterPressure(pos, this->sequenceStartPage);
 

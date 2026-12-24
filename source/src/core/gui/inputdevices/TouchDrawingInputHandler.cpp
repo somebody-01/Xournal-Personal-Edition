@@ -63,10 +63,13 @@ auto TouchDrawingInputHandler::handleImpl(InputEvent const& event) -> bool {
     if ((this->primarySequence && this->primarySequence != event.sequence) || this->secondarySequence) {
         if (!this->secondarySequence) {
             this->secondarySequence = event.sequence;
-            XojPageView* currentPage = this->getPageAtCurrentPosition(event);
-
-            if (currentPage) {
-                currentPage->onSequenceCancelEvent(event.deviceId);
+            // The second finger can land on a different page or in the margin.
+            // Cancel on the page that owns the first finger's active sequence.
+            for (const auto& page: inputContext->getView()->getViewPages()) {
+                if (page.get() == sequenceStartPage) {
+                    page->onSequenceCancelEvent(event.deviceId);
+                    break;
+                }
             }
         }
 

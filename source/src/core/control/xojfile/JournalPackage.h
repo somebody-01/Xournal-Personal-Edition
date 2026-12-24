@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
 
+#include <cstdint>
 #include <memory>
 #include <string>
 
@@ -22,6 +23,7 @@ public:
     void addXml(XmlNode& root, ProgressListener* listener);
     void addPdf(const XojPdfDocument& pdf);
     void addFile(const std::string& name, const fs::path& path, zip_int32_t compression = ZIP_CM_STORE);
+    void addRecording(const std::string& name, const fs::path& path, std::uintmax_t size, std::uint32_t crc);
     void addImage(const std::string& name, const GdkPixbuf* image);
     void addPreview(cairo_surface_t* preview);
     void commit();

@@ -68,23 +68,23 @@ template <typename T>
 void ObjectInputStream::readData(std::vector<T>& data) {
     checkType('b');
 
-    if (istream.str().size() < 2 * sizeof(size_t)) {
-        throw InputStreamException("End reached, but try to read data len and width", __FILE__, __LINE__);
-    }
-
-    size_t len = readType<size_t>();
-    size_t width = readType<size_t>();
+    const auto count = readType<size_t>();
+    const auto width = readType<size_t>();
 
     if (width != sizeof(T)) {
         throw InputStreamException("Data width mismatch requested type width", __FILE__, __LINE__);
     }
 
-    if (istream.str().size() < len * width) {
+    // Check the unread portion, without copying the entire clipboard for
+    // every stroke or overflowing the product before the bounds check.
+    const auto offset = pos();
+    const auto size = istream.view().size();
+    if (offset > size || count > (size - offset) / sizeof(T)) {
         throw InputStreamException("End reached, but try to read data", __FILE__, __LINE__);
     }
 
-    if (len) {
-        data.resize(len);
-        istream.read((char*)data.data(), as_signed(len * width));
+    if (count) {
+        data.resize(count);
+        istream.read(reinterpret_cast<char*>(data.data()), as_signed(count * width));
     }
 }

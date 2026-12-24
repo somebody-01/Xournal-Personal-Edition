@@ -310,7 +310,7 @@ public:
     Settings* getSettings() const;
     ToolHandler* getToolHandler() const;
     ZoomControl* getZoomControl() const;
-    Document* getDocument() const;
+    Document* getDocument() const override;
     UndoRedoHandler* getUndoRedoHandler() const;
     MainWindow* getWindow() const;
     GtkWindow* getGtkWindow() const;
@@ -365,7 +365,7 @@ public:
     void clipboardPasteEnabled(bool enabled) override;
     void clipboardPasteText(std::string text) override;
     void clipboardPasteImage(GdkPixbuf* img) override;
-    void clipboardPasteXournal(ObjectInputStream& in) override;
+    void clipboardPasteXournal(ObjectInputStream& in, ClipboardAudio& recordings) override;
     void deleteSelection() override;
 
     void clipboardPaste(ElementPtr e);

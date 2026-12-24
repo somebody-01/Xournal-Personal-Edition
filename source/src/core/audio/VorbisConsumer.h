@@ -11,7 +11,7 @@
 
 #pragma once
 
-#include <atomic>  // for atomic
+#include <atomic>
 #include <thread>  // for thread
 
 #include "filesystem.h"  // for path
@@ -26,7 +26,8 @@ public:
             settings(settings), audioQueue(audioQueue) {}
 
 public:
-    bool start(fs::path const& file);
+    bool start(fs::path& file);
+    bool hasWriteError() const { return writeError.load(); }
     void join();
     void stop();
 
@@ -35,5 +36,5 @@ private:
     AudioQueue<float>& audioQueue;
 
     std::thread consumerThread{};
-    std::atomic<bool> stopConsumer{false};
+    std::atomic<bool> writeError{false};
 };

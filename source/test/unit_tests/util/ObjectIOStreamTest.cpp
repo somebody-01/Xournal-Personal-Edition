@@ -103,6 +103,16 @@ void testReadDataType(const std::vector<T>& data) {
 }
 
 
+TEST(UtilObjectIOStream, TruncatedVectorIsRejectedBeforeResizing) {
+    auto payload = serializeDataVector<uint32_t>({1, 2, 3});
+    payload.pop_back();
+    ObjectInputStream stream;
+    ASSERT_TRUE(stream.read(payload.data(), payload.size()));
+    std::vector<uint32_t> output;
+    EXPECT_THROW(stream.readData(output), InputStreamException);
+    EXPECT_TRUE(output.empty());
+}
+
 TEST(UtilObjectIOStream, testReadData) {
     testReadDataType(std::vector<char>{0, 0x0e, 0x3f});
     testReadDataType(std::vector<long>{0, 42, -42});

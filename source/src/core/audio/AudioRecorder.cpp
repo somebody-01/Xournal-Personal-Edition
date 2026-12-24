@@ -12,18 +12,26 @@ AudioRecorder::AudioRecorder(Settings& settings):
 
 AudioRecorder::~AudioRecorder() { this->stop(); }
 
-auto AudioRecorder::start(fs::path const& file) -> bool {
-    bool status = this->portAudioProducer->startRecording();
-    // Start the consumer for writing the data
-    status = status && this->vorbisConsumer->start(file);
-    return status;
+auto AudioRecorder::start(fs::path& file) -> bool {
+    if (!this->portAudioProducer->startRecording()) {
+        return false;
+    }
+    if (!this->vorbisConsumer->start(file)) {
+        // Do not keep capturing into an unconsumed queue if the file cannot be opened.
+        stop();
+        return false;
+    }
+    return true;
 }
 
-void AudioRecorder::stop() {
+bool AudioRecorder::stop() {
     this->portAudioProducer->stopRecording();
-    this->vorbisConsumer->join();  // libsox must write all the data before we can continue
-    this->audioQueue->reset();     // next recording requires empty queue
+    this->vorbisConsumer->join();
+    this->audioQueue->reset();
+    return !hasWriteError();
 }
+
+bool AudioRecorder::hasWriteError() const { return this->vorbisConsumer->hasWriteError(); }
 
 auto AudioRecorder::isRecording() const -> bool { return this->portAudioProducer->isRecording(); }
 

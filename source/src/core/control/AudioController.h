@@ -66,6 +66,7 @@ private:
 
     fs::path audioFilename;
     size_t timestamp = 0;
+    unsigned int recordingWatch = 0;
 };
 #else
 class AudioController final {};

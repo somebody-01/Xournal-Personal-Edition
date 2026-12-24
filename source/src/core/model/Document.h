@@ -13,6 +13,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <cstddef>        // for size_t
 #include <cstdint>
 #include <memory>         // for unique_ptr
@@ -58,6 +59,7 @@ public:
         std::shared_ptr<const fs::path> source;
         std::uintmax_t originalSize;
         bool standalone = true;
+        std::uint32_t originalCrc;
     };
     void addAudioAttachment(AudioAttachment attachment);
     const std::vector<AudioAttachment>& getAudioAttachments() const { return audioAttachments; }
@@ -116,6 +118,21 @@ public:
     void lock_shared();
     void unlock_shared();
     bool try_lock_shared();
+
+    // Hold a guard from before removing any elements until they are back on
+    // their layers. Selection replacements can overlap, so this is counted.
+    // A writer checks the count while holding the same lock as the snapshot.
+    class LayerEdit {
+    public:
+        explicit LayerEdit(Document& document): count(document.pendingLayerEdits) { ++*count; }
+        ~LayerEdit() { --*count; }
+        LayerEdit(const LayerEdit&) = delete;
+        LayerEdit& operator=(const LayerEdit&) = delete;
+
+    private:
+        std::shared_ptr<std::atomic_uint> count;
+    };
+    bool hasPendingLayerEdit() const { return pendingLayerEdits->load() != 0; }
 
     inline Util::PathStorageMode getPathStorageMode() const { return pathStorageMode; }
     inline void setPathStorageMode(Util::PathStorageMode m) { pathStorageMode = m; }
@@ -189,6 +206,7 @@ private:
      * The lock of the document
      */
     std::shared_mutex documentLock;
+    const std::shared_ptr<std::atomic_uint> pendingLayerEdits = std::make_shared<std::atomic_uint>(0);
 };
 
 template <class InputIter>

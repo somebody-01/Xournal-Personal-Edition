@@ -101,6 +101,7 @@ public:
     inline bool isVisible() const { return visible; }
 
     void endText();
+    void endVerticalSpace();
 
     void endSpline();
 

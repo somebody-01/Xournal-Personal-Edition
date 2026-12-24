@@ -7,6 +7,7 @@
 
 #include "control/tools/EditSelection.h"  // for EditSelection
 #include "gui/MainWindow.h"               // for MainWindow
+#include "gui/PageView.h"
 #include "gui/XournalView.h"              // for XournalView
 #include "model/Document.h"               // for Document
 #include "model/ElementInsertionPosition.h"
@@ -17,14 +18,21 @@
 
 #include "Control.h"  // for Control
 
-class XojPageView;
-
 UndoRedoController::UndoRedoController(Control* control): control(control) {}
 
 UndoRedoController::~UndoRedoController() = default;
 
 void UndoRedoController::before() {
-    EditSelection* selection = control->getWindow()->getXournal()->getSelection();
+    auto* xournal = control->getWindow()->getXournal();
+    // An undo action may access elements currently owned by the spacing tool.
+    for (const auto& view: xournal->getViewPages()) {
+        view->endVerticalSpace();
+    }
+    EditSelection* selection = xournal->getSelection();
+    if (selection && selection->isMoving() && !selection->isDeleting()) {
+        selection->mouseUp();
+        selection = xournal->getSelection();
+    }
     if (selection != nullptr) {
         layer = selection->getSourceLayer();
         elements = selection->getElementsView().clone();
@@ -61,6 +69,7 @@ void UndoRedoController::after() {
         }
     }
     if (!remainingElements.empty()) {
+        Document::LayerEdit pending(*doc);
         auto removedElements = layer->removeElementsAt(remainingElements);
         lock.unlock();  // For all other paths, the lock is released via ~unique_lock()
         auto [sel, bounds] =

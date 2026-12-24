@@ -7,6 +7,7 @@
 #include <cstring>      // for strcmp, strlen
 #include <iterator>     // for back_inserter
 #include <memory>       // for __shared_ptr_access
+#include <new>
 #include <regex>        // for regex_search, smatch
 #include <type_traits>  // for remove_reference<>::type
 #include <utility>      // for move
@@ -54,6 +55,43 @@ using std::string;
 namespace {
 constexpr size_t MAX_VERSION_LENGTH = 50;
 constexpr size_t MAX_MIMETYPE_LENGTH = 25;
+
+void releaseTemporaryAttachment(const fs::path* path) {
+    std::error_code ec;
+    fs::remove(*path, ec);
+#ifdef _WIN32
+    // A media decoder can briefly hold the file after playback stops. Retry
+    // asynchronously and only for files created by this loader.
+    if (ec == std::errc::permission_denied || ec == std::errc::device_or_resource_busy) {
+        struct Retry {
+            std::unique_ptr<const fs::path> path;
+            unsigned remaining = 5;
+        };
+        if (auto* retry = new (std::nothrow) Retry{std::unique_ptr<const fs::path>(path)}) {
+            g_timeout_add_full(
+                    G_PRIORITY_LOW, 250,
+                    [](gpointer data) -> gboolean {
+                        auto& state = *static_cast<Retry*>(data);
+                        std::error_code reason;
+                        fs::remove(*state.path, reason);
+                        return reason && --state.remaining > 0;
+                    },
+                    retry, [](gpointer data) { delete static_cast<Retry*>(data); });
+            return;
+        }
+    }
+#endif
+    delete path;
+}
+
+auto createTemporaryAttachment(const char* pattern, GFileIOStream** stream, GError** failure)
+        -> std::shared_ptr<const fs::path> {
+    xoj::util::GObjectSPtr<GFile> file(g_file_new_tmp(pattern, stream, failure), xoj::util::adopt);
+    if (!file) {
+        return {};
+    }
+    return std::shared_ptr<const fs::path>(new fs::path(Util::fromGFile(file.get())), releaseTemporaryAttachment);
+}
 }  // namespace
 
 LoadHandler::LoadHandler():
@@ -470,7 +508,7 @@ void LoadHandler::parseBgPdf() {
             if (this->isGzFile) {
                 pdfFilename = (fs::path{xournalFilepath} += ".") += pdfFilename;
             } else {
-                auto pdfSource = extractAttachment(pdfFilename, "xournal-bg-XXXXXX.pdf");
+                auto pdfSource = extractAttachment(char_cast(pdfFilename.generic_u8string().c_str()), false);
                 if (!pdfSource) {
                     return;
                 }
@@ -788,13 +826,15 @@ void LoadHandler::parseAudio() {
         return;
     }
     zip_stat_t info{};
-    if (zip_stat(zipFp, filename, 0, &info) != 0 || !(info.valid & ZIP_STAT_SIZE)) {
+    if (zip_stat(zipFp, filename, 0, &info) != 0 || !(info.valid & ZIP_STAT_SIZE) || !(info.valid & ZIP_STAT_CRC)) {
         error("%s", FC(_F("Could not open attachment: {1}. Error message: No valid file size provided") % filename));
         return;
     }
-    auto source = extractAttachment(fs::path(xoj::util::utf8(filename)), "xournal_audio_XXXXXX.tmp");
+    // ZIP names are keys. Native filesystem conversion can change their
+    // separators on Windows, making extraction disagree with zip_stat.
+    auto source = extractAttachment(filename, true);
     if (source) {
-        audioFiles.emplace(filename, Document::AudioAttachment{std::move(source), info.size});
+        audioFiles.emplace(filename, Document::AudioAttachment{std::move(source), info.size, true, info.crc});
     }
 }
 
@@ -1104,25 +1144,24 @@ auto LoadHandler::loadDocument(fs::path const& filepath) -> std::unique_ptr<Docu
     return std::move(this->doc);
 }
 
-auto LoadHandler::extractAttachment(const fs::path& member, const char* temporaryName)
+auto LoadHandler::createTemporaryRecording(GFileIOStream** stream, GError** failure)
         -> std::shared_ptr<const fs::path> {
-    const auto name = member.generic_u8string();
-    std::unique_ptr<zip_file_t, decltype(&zip_fclose)> input(zip_fopen(zipFp, char_cast(name.c_str()), 0), zip_fclose);
+    return createTemporaryAttachment("xournal_audio_XXXXXX.tmp", stream, failure);
+}
+
+auto LoadHandler::extractAttachment(const char* name, bool recording) -> std::shared_ptr<const fs::path> {
+    std::unique_ptr<zip_file_t, decltype(&zip_fclose)> input(zip_fopen(zipFp, name, 0), zip_fclose);
     if (!input) {
         error("%s", FC(_F("Could not open attachment: {1}. Error message: {2}") % name % zip_strerror(zipFp)));
         return {};
     }
 
     GFileIOStream* rawStream = nullptr;
-    xoj::util::GObjectSPtr<GFile> file(g_file_new_tmp(temporaryName, &rawStream, &error), xoj::util::adopt);
-    if (!file) {
+    auto source = recording ? createTemporaryRecording(&rawStream, &error) :
+                              createTemporaryAttachment("xournal-bg-XXXXXX.pdf", &rawStream, &error);
+    if (!source) {
         return {};
     }
-    auto source = std::shared_ptr<const fs::path>(new fs::path(Util::fromGFile(file.get())), [](const fs::path* path) {
-        std::error_code ignored;
-        fs::remove(*path, ignored);
-        delete path;
-    });
     xoj::util::GObjectSPtr<GFileIOStream> stream(rawStream, xoj::util::adopt);
     auto* output = g_io_stream_get_output_stream(G_IO_STREAM(rawStream));
     std::array<char, 64 * 1024> buffer;

@@ -13,11 +13,14 @@
 
 #include <algorithm>
 #include <condition_variable>
+#include <cstddef>
+#include <cstdint>
 #include <deque>
+#include <iterator>
 #include <limits>
 #include <mutex>
+#include <utility>
 
-#include "util/Assert.h"
 #include "util/safe_casts.h"  // for as_signed
 
 template <typename T>
@@ -25,8 +28,6 @@ class AudioQueue {
 public:
     void reset() {
         std::lock_guard<std::mutex> lock(internalLock);
-        this->popNotified = false;
-        this->pushNotified = false;
         this->streamEnd = false;
         internalQueue.clear();
 
@@ -47,9 +48,11 @@ public:
     template <typename Iter>
     void emplace(Iter begI, Iter endI) {
         std::lock_guard<std::mutex> lock(internalLock);
+        if (streamEnd) {
+            return;
+        }
         std::move(begI, endI, std::front_inserter(internalQueue));
 
-        this->pushNotified = true;
         this->pushLockCondition.notify_one();
     }
 
@@ -58,21 +61,17 @@ public:
         std::lock_guard<std::mutex> lock(internalLock);
 
         if (this->channels == 0) {
-            this->popNotified = true;
-            this->popLockCondition.notify_one();
             return insertIter;
         }
 
-
-        auto queueSize = internalQueue.size();
-        auto returnBufferLength = std::min<size_t>(nSamples, queueSize - queueSize % this->channels);
+        const auto available = std::min(nSamples, internalQueue.size());
+        const auto returnBufferLength = available - available % this->channels;
         auto begI = rbegin(internalQueue);
         auto endI = std::next(begI, as_signed(returnBufferLength));
 
         auto ret = std::move(begI, endI, insertIter);
         internalQueue.erase(endI.base(), begI.base());
 
-        this->popNotified = true;
         this->popLockCondition.notify_one();
         return ret;
     }
@@ -80,36 +79,28 @@ public:
     void signalEndOfStream() {
         std::lock_guard<std::mutex> lock(internalLock);
         this->streamEnd = true;
-        this->pushNotified = true;
-        this->popNotified = true;
-        this->pushLockCondition.notify_one();
-        this->popLockCondition.notify_one();
+        this->pushLockCondition.notify_all();
+        this->popLockCondition.notify_all();
     }
 
-    void waitForProducer(std::unique_lock<std::mutex>& lock) {
-        // static_assert(lock.mutex() == &this->queueLock);
-        xoj_assert(lock.mutex() == &this->queueLock);
-        while (!this->pushNotified && !hasStreamEnded()) { this->pushLockCondition.wait(lock); }
-        this->pushNotified = false;
+    // The queue state and both waits share one mutex, so stopping between
+    // checking a predicate and going to sleep cannot lose the final wakeup.
+    [[nodiscard]] bool waitForProducer(size_t blockSize) {
+        std::unique_lock lock(internalLock);
+        pushLockCondition.wait(lock, [&] { return streamEnd || internalQueue.size() >= blockSize; });
+        // At EOF drain any remaining complete frames, even a partial block.
+        return channels != 0 && internalQueue.size() >= channels;
     }
 
-    void waitForConsumer(std::unique_lock<std::mutex>& lock) {
-        // static_assert(lock.mutex() == &this->queueLock);
-        xoj_assert(lock.mutex() == &this->queueLock);
-        while (!this->popNotified && !hasStreamEnded()) { this->popLockCondition.wait(lock); }
-        this->popNotified = false;
+    [[nodiscard]] bool waitForConsumer(size_t capacity) {
+        std::unique_lock lock(internalLock);
+        popLockCondition.wait(lock, [&] { return streamEnd || internalQueue.size() < capacity; });
+        return !streamEnd;
     }
 
     bool hasStreamEnded() {
         std::lock_guard<std::mutex> lock(internalLock);
         return this->streamEnd;
-    }
-
-    [[nodiscard]] std::unique_lock<std::mutex> acquire_lock() {
-        std::unique_lock retLock{this->queueLock, std::defer_lock};
-        std::lock(retLock, this->internalLock);
-        std::lock_guard lock{this->internalLock, std::adopt_lock};
-        return retLock;
     }
 
     void setAudioAttributes(double lSampleRate, unsigned int lChannels) {
@@ -130,7 +121,6 @@ public:
     }
 
 private:
-    std::mutex queueLock;
     std::mutex internalLock;
 
     std::deque<T> internalQueue;
@@ -142,6 +132,4 @@ private:
     uint32_t channels{0};
 
     bool streamEnd{false};
-    bool pushNotified{false};
-    bool popNotified{false};
 };

@@ -11,6 +11,8 @@
 
 #pragma once
 
+#include <atomic>
+#include <cstdint>
 #include <deque>   // for deque
 #include <string>  // for string
 #include <vector>  // for vector
@@ -51,8 +53,10 @@ public:
     void addUndoRedoListener(UndoRedoListener* listener);
 
     bool isChanged();
-    bool isChangedAutosave();
-    void documentAutosaved();
+    bool isChangedAutosave() const;
+    std::uint64_t getAutosaveRevision() const { return editRevision.load(); }
+    std::uint64_t getDocumentGeneration() const { return documentGeneration.load(); }
+    void documentAutosaved(std::uint64_t revision);
     void documentSaved();
 
 private:
@@ -64,7 +68,11 @@ private:
     std::deque<UndoActionPtr> redoList;
 
     UndoAction* savedUndo = nullptr;
-    UndoAction* autosavedUndo = nullptr;
+    // The worker never touches the UI thread's undo stacks. A later edit
+    // remains dirty even if an older snapshot finishes writing successfully.
+    std::atomic_uint64_t editRevision{0};
+    std::atomic_uint64_t autosavedRevision{0};
+    std::atomic_uint64_t documentGeneration{0};
 
     std::vector<UndoRedoListener*> listener;
 

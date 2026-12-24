@@ -309,10 +309,7 @@ auto XojPageView::onButtonPressEvent(const PositionInputData& pos) -> bool {
             this->laserPointer->onButtonPressEvent(pos, zoom);
         }
     } else if (h->getToolType() == TOOL_VERTICAL_SPACE) {
-        if (this->verticalSpace) {
-            control->getUndoRedoHandler()->addUndoAction(this->verticalSpace->finalize());
-            this->verticalSpace.reset();
-        }
+        endVerticalSpace();
         auto* zoomControl = this->getXournal()->getControl()->getZoomControl();
         this->verticalSpace = std::make_unique<VerticalToolHandler>(this->page, this->getXournal()->getControl(), y,
                                                                     pos.isControlDown());
@@ -576,6 +573,13 @@ void XojPageView::onSequenceCancelEvent(DeviceId deviceId) {
     }
     currentSequenceDeviceId.reset();
 
+    if (verticalSpace) {
+        eraseViewsOf(overlayViews, verticalSpace.get());
+        verticalSpace->cancel();
+        verticalSpace.reset();
+        repaintPage();
+    }
+
     if (this->inputHandler) {
         this->inputHandler->onSequenceCancelEvent();
 
@@ -689,10 +693,7 @@ auto XojPageView::onButtonReleaseEvent(const PositionInputData& pos) -> bool {
         doc->unlock();
     }
 
-    if (this->verticalSpace) {
-        control->getUndoRedoHandler()->addUndoAction(this->verticalSpace->finalize());
-        this->verticalSpace.reset();
-    }
+    endVerticalSpace();
 
     auto* pdfToolbox = control->getWindow()->getPdfToolbox();
     if (auto* selection = pdfToolbox->getSelection()) {
@@ -811,6 +812,13 @@ auto XojPageView::onKeyReleaseEvent(const KeyEvent& event) -> bool {
     }
 
     return false;
+}
+
+void XojPageView::endVerticalSpace() {
+    if (verticalSpace) {
+        getXournal()->getControl()->getUndoRedoHandler()->addUndoAction(verticalSpace->finalize());
+        verticalSpace.reset();
+    }
 }
 
 void XojPageView::rerenderPage(bool sizeChanged) {

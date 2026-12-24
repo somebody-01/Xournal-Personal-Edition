@@ -6,12 +6,14 @@
 #include <functional>  // for bind
 #include <iterator>    // for end
 #include <memory>      // for make...
+#include <mutex>
 #include <optional>    // for opti...
 #include <regex>       // for regex
 #include <string>      // for string
 #include <utility>     // for move
 
 #include "control/AudioController.h"                             // for Audi...
+#include "control/ClipboardAudio.h"
 #include "control/ClipboardHandler.h"                            // for Clip...
 #include "control/CompassController.h"                           // for Comp...
 #include "control/RecentManager.h"                               // for Rece...
@@ -181,8 +183,8 @@ Control::~Control() {
     g_source_remove(this->changeTimout);
     this->enableAutosave(false);
 
-    deleteLastAutosaveFile();
     this->scheduler->stop();
+    deleteLastAutosaveFile();
     this->changedPages.clear();  // can be removed, will be done by implicit destructor
 
     shortcutActions.reset();
@@ -336,15 +338,8 @@ auto Control::autosaveCallback(Control* control) -> bool {
         return true;
     }
 
-    // An active selection temporarily owns its elements outside the page layers.
-    // Don't replace a good recovery file with one missing a selected recording.
-    if (auto* selection = control->win ? control->win->getXournal()->getSelection() : nullptr) {
-        for (const auto* element: selection->getElementsView()) {
-            const auto* audio = dynamic_cast<const AudioElement*>(element);
-            if (audio && !audio->getAudioFilename().empty() && !audio->hasExternalAudioLink()) {
-                return true;  // Leave the change pending for the next timer tick.
-            }
-        }
+    if (control->doc->hasPendingLayerEdit()) {
+        return true;  // Also checked in the worker after acquiring the document lock.
     }
     auto* job = new AutosaveJob(control);
     control->scheduler->addJob(job, JOB_PRIORITY_NONE);
@@ -531,6 +526,7 @@ void Control::selectAllOnPage() {
     PageRef page = this->doc->getPage(pageNr);
     Layer* layer = page->getSelectedLayer();
 
+    Document::LayerEdit pending(*doc);
     auto elements = layer->clearNoFree();
     this->doc->unlock();
 
@@ -723,8 +719,25 @@ void Control::updatePageActions() {
     this->actionDB->enableAction(Action::MOVE_PAGE_TOWARDS_END, currentPage < nbPages - 1);
 }
 
+// Saving, closing or removing the page view can precede pointer release.
+static void finishPendingEdits(Control* control) {
+    auto* win = control->getWindow();
+    if (win) {
+        auto* selection = win->getXournal()->getSelection();
+        if (selection && selection->isMoving() && !selection->isDeleting()) {
+            selection->mouseUp();  // Register the transform before returning the elements to the layer.
+        }
+    }
+    control->clearSelectionEndText();
+    if (win) {
+        for (const auto& view: win->getXournal()->getViewPages()) {
+            view->endVerticalSpace();
+        }
+    }
+}
+
 void Control::deletePage() {
-    clearSelectionEndText();
+    finishPendingEdits(this);
 
     // if the current page contains the geometry tool, reset it
     size_t pNr = getCurrentPageNo();
@@ -769,6 +782,7 @@ void Control::deletePage() {
 }
 
 void Control::duplicatePage() {
+    finishPendingEdits(this);
     auto page = getCurrentPage();
     if (!page) {
         return;
@@ -779,6 +793,7 @@ void Control::duplicatePage() {
 }
 
 void Control::movePageTowardsBeginning() {
+    finishPendingEdits(this);
     auto currentPageNo = this->getCurrentPageNo();
     if (currentPageNo < 1) {
         g_warning("Control::movePageTowardsBeginning() called on the first page");
@@ -814,6 +829,7 @@ void Control::movePageTowardsBeginning() {
 
 
 void Control::movePageTowardsEnd() {
+    finishPendingEdits(this);
     auto currentPageNo = this->getCurrentPageNo();
     if (currentPageNo == npos) {
         g_warning("Control::movePageTowardsEnd() called with current page selected");
@@ -1907,6 +1923,10 @@ void Control::block(const string& name) {
         return;
     }
 
+    if (clipboardHandler) {
+        clipboardHandler->cancelPendingPastes();
+    }
+
     // Disable all gui Control, to get full control over the application
     win->setDynamicallyGeneratedSubmenuDisabled(true);
     actionDB->disableAll();
@@ -2049,7 +2069,7 @@ void Control::saveAs(std::function<void(bool)> callback) { saveImpl(true, std::m
 
 void Control::saveImpl(bool saveAs, std::function<void(bool)> callback) {
     // clear selection before saving
-    clearSelectionEndText();
+    finishPendingEdits(this);
 
     this->doc->lock_shared();
     fs::path filepath = this->doc->getFilepath();
@@ -2057,7 +2077,7 @@ void Control::saveImpl(bool saveAs, std::function<void(bool)> callback) {
 
     auto doSave = [ctrl = this, cb = std::move(callback)](fs::path target = {}) {
         // clear selection before saving
-        ctrl->clearSelectionEndText();
+        finishPendingEdits(ctrl);
 
         auto* job = new SaveJob(ctrl, std::move(cb), std::move(target));
         ctrl->scheduler->addJob(job, JOB_PRIORITY_URGENT);
@@ -2105,8 +2125,10 @@ void Control::quit(bool allowCancel) {
             }
         } else {
 #ifdef ENABLE_AUDIO
-            if (audioController) {
-                audioController->stopRecording();
+            if (audioController && !audioController->stopRecording() && allowCancel) {
+                // Finalising the recording failed. Keep the current document
+                // open so the user can read the warning and retain their notes.
+                return;
             }
 #endif
             this->scheduler->lock();
@@ -2119,12 +2141,14 @@ void Control::quit(bool allowCancel) {
         }
     };
 
-    this->close(std::move(afterClosed), true, allowCancel);
+    // afterClosed owns the only destructive close, after both the recording
+    // and any queued document work have finished.
+    this->close(std::move(afterClosed), /*allowDestroy=*/false, allowCancel);
 }
 
 void Control::close(std::function<void(bool)> callback, const bool allowDestroy, const bool allowCancel,
                     const bool forceClose) {
-    clearSelectionEndText();
+    finishPendingEdits(this);
 
     doc->lock_shared();
     auto const& file = doc->getEvMetadataFilename();
@@ -2171,6 +2195,16 @@ void Control::close(std::function<void(bool)> callback, const bool allowDestroy,
 }
 
 void Control::closeDocument() {
+    if (clipboardHandler) {
+        clipboardHandler->cancelPendingPastes();
+    }
+#ifdef ENABLE_AUDIO
+    // Release any decoder (including paused playback) before the backing
+    // files are removed. replaceDocument also goes through closeDocument.
+    if (this->audioController) {
+        this->audioController->stopPlayback();
+    }
+#endif
     this->undoRedo->clearContents();
 
     this->doc->lock();
@@ -2338,9 +2372,9 @@ void Control::clipboardPaste(ElementPtr e) {
     e->setX(x);
     e->setY(y);
 
-    undoRedo->addUndoAction(std::make_unique<InsertUndoAction>(page, layer, e.get()));
+    auto* inserted = e.get();
     auto sel = SelectionFactory::createFromFloatingElement(this, page, layer, view, std::move(e));
-
+    undoRedo->addUndoAction(std::make_unique<InsertUndoAction>(page, layer, inserted));
     win->getXournal()->setSelection(sel.release());
 }
 
@@ -2348,26 +2382,27 @@ void Control::registerPluginToolButtons(ToolMenuHandler* toolMenuHandler) {
     pluginController->registerToolButtons(toolMenuHandler);
 }
 
-void Control::clipboardPasteXournal(ObjectInputStream& in) {
+void Control::clipboardPasteXournal(ObjectInputStream& in, ClipboardAudio& recordings) {
     auto pNr = getCurrentPageNo();
-    if (pNr == npos && win != nullptr) {
+    if (pNr == npos || !win || isBlocking) {
         return;
     }
 
-    this->doc->lock();
+    std::unique_lock documentLock(*this->doc);
     PageRef page = this->doc->getPage(pNr);
+    if (!page) {
+        return;
+    }
     Layer* layer = page->getSelectedLayer();
-
     XojPageView* view = win->getXournal()->getViewFor(pNr);
 
-    if (!view || !page) {
-        this->doc->unlock();
+    if (!view || !layer) {
         return;
     }
 
-    auto selection = std::make_unique<EditSelection>(this, page, page->getSelectedLayer(), view);
+    auto selection = std::make_unique<EditSelection>(this, page, layer, view);
     const auto attachments = this->doc->getAudioAttachments();
-    this->doc->unlock();
+    documentLock.unlock();
 
     try {
         ElementPtr element;
@@ -2378,9 +2413,13 @@ void Control::clipboardPasteXournal(ObjectInputStream& in) {
 
         selection->readSerialized(in);
 
-        // document lock not needed anymore, because we don't change the document, we only change the selection
-
-        int count = in.readInt();
+        // Decode the complete selection before inserting anything. In particular
+        // a failed recording transfer must not paste a partial selection.
+        const int count = in.readInt();
+        if (count <= 0) {
+            return;
+        }
+        std::vector<ElementPtr> decoded;
         auto pasteAddUndoAction = std::make_unique<AddUndoAction>(page, false);
         // this will undo a group of elements that are inserted
 
@@ -2402,20 +2441,22 @@ void Control::clipboardPasteXournal(ObjectInputStream& in) {
 
             element->readSerialized(in);
 
-            // The clipboard only carries paths. A cut/paste within this journal
-            // can reuse its own attachment, never an arbitrary clipboard file.
-            if (auto* audio = dynamic_cast<AudioElement*>(element.get()); audio && !audio->getAudioFilename().empty()) {
-                for (const auto& attachment: attachments) {
-                    if (audio->getAudioFilename() == *attachment.source) {
-                        audio->setAudioFilename(*attachment.source, /*externalLink=*/false);
-                        break;
-                    }
-                }
+            if (auto* audio = dynamic_cast<AudioElement*>(element.get())) {
+                recordings.restore(*audio, attachments);
             }
+            decoded.push_back(std::move(element));
+        }
 
-            pasteAddUndoAction->addElement(layer, element.get(), layer->indexOf(element.get()));
-            // Todo: unique_ptr
-            selection->addElement(std::move(element), std::numeric_limits<Element::Index>::max());
+        {
+            std::lock_guard lock(*this->doc);
+            recordings.commit(*this->doc);
+        }
+        // These elements do not belong to the layer yet. Equal append positions
+        // preserve their insertion order in AddUndoAction's multiset on redo.
+        constexpr auto append = std::numeric_limits<Element::Index>::max();
+        for (auto& item: decoded) {
+            pasteAddUndoAction->addElement(layer, item.get(), append);
+            selection->addElement(std::move(item), append);
         }
         undoRedo->addUndoAction(std::move(pasteAddUndoAction));
 
@@ -2438,6 +2479,7 @@ void Control::clipboardPasteXournal(ObjectInputStream& in) {
         win->getXournal()->setSelection(selection.release());
     } catch (const std::exception& e) {
         g_warning("could not paste, Exception occurred: %s", e.what());
+        XojMsgBox::showErrorToUser(getGtkWindow(), e.what());
         Stacktrace::printStacktrace();
     }
 }

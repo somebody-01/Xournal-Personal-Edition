@@ -89,6 +89,7 @@ auto createFromElementOnActiveLayer(Control* ctrl, const PageRef& page, XojPageV
     Layer* layer = nullptr;
 
     InsertionOrder i(1);
+    Document::LayerEdit pending(*doc);  // Cover the gap before EditSelection takes ownership.
     i[0] = [&] {
         std::lock_guard lock(*doc);  // lock scope
         layer = page->getSelectedLayer();
@@ -104,6 +105,7 @@ auto createFromElementsOnActiveLayer(Control* ctrl, const PageRef& page, XojPage
     xoj_assert(std::is_sorted(elts.begin(), elts.end()));
     Document* doc = ctrl->getDocument();
     Layer* layer = nullptr;
+    Document::LayerEdit pending(*doc);
     auto ownedElts = [&] {
         std::lock_guard lock(*doc);  // lock scope
         layer = page->getSelectedLayer();
@@ -221,6 +223,7 @@ static auto paddedBounds(const Range& bounds) {
 
 EditSelection::EditSelection(Control* ctrl, InsertionOrder elts, const PageRef& page, Layer* layer, XojPageView* view,
                              const Range& bounds, const Range& snappingBounds):
+        layerEdit(*ctrl->getDocument()),
         snappedBounds(snappingBounds),
         btnWidth(getBtnWidth(ctrl)),
         sourcePage(page),
@@ -248,6 +251,7 @@ EditSelection::EditSelection(Control* ctrl, InsertionOrder elts, const PageRef& 
 
 
 EditSelection::EditSelection(Control* ctrl, const PageRef& page, Layer* layer, XojPageView* view):
+        layerEdit(*ctrl->getDocument()),
         snappedBounds(Rectangle<double>{}),
         btnWidth(getBtnWidth(ctrl)),
         sourcePage(page),
@@ -260,7 +264,9 @@ EditSelection::EditSelection(Control* ctrl, const PageRef& page, Layer* layer, X
 
 EditSelection::~EditSelection() {
     this->edgePanHandler.cancel();
-    finalizeSelection();
+    if (contents) {
+        finalizeSelection();
+    }
 }
 
 /**

@@ -11,6 +11,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <memory>  // for unique_ptr
 #include <vector>  // for vector
 
@@ -30,6 +31,7 @@ public:
     std::vector<DeviceInfo> getOutputDevices() const;
     DeviceInfo getSelectedOutputDevice() const;
     bool isPlaying() const;
+    bool hasFinished() const { return finished.load(); }
     bool startPlaying();
     int playCallback(const void* inputBuffer, void* outputBuffer, unsigned long framesPerBuffer,
                      const PaStreamCallbackTimeInfo* timeInfo, PaStreamCallbackFlags statusFlags);
@@ -43,4 +45,5 @@ private:
     std::unique_ptr<portaudio::MemFunCallbackStream<PortAudioConsumer>> outputStream;
 
     int outputChannels = 0;
+    std::atomic<bool> finished{false};
 };
