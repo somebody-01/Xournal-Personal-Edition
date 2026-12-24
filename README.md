@@ -4,9 +4,13 @@
 
 Xournal++ 个人版是一款可独立安装的 Windows 笔记应用，基于 [Xournal++](https://github.com/xournalpp/xournalpp) 开发。导入 Goodnotes 可编辑 PDF 后，可以继续改文字、移动图片、擦除手写笔迹，也可以一键切换常用的笔和颜色。
 
-**[下载 Windows x64 安装程序 · v1.0.5](https://github.com/somebody-01/Xournal-Personal-Edition/releases/download/v1.0.5/Xournal-Personal-Edition-v1.0.5-Setup-x64.exe)** · [更新日志](CHANGELOG.md)
+**[下载 Windows x64 安装程序 · v1.0.6](https://github.com/somebody-01/Xournal-Personal-Edition/releases/download/v1.0.6/Xournal-Personal-Edition-v1.0.6-Setup-x64.exe)** · [完整离线包和 SHA-256 校验文件](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.6) · [更新日志](CHANGELOG.md)
 
-## v1.0.5 新功能
+## v1.0.6 修复了数位板书写时的滚动条闪动
+
+用数位笔写字或用笔尾橡皮擦除时，横向和纵向滚动条不再跟着抬笔、落笔反复变宽变窄。把指针移到滚动条上，仍可展开并拖动它。分屏时可以继续用数位板拨盘滚动笔记，无需更改滚动条设置。
+
+## 选择、文字与保存
 
 - **框到一部分就能拖动整项。** 用矩形选择工具框住一段笔迹、文字框的一角或图片的一部分，再拖动选中项。套索选择保持原来的行为。
 - **设置文字样式。** 点文字工具 `T` 旁的 **Aa** 或按 `Ctrl+Shift+F`，选择字体、字号和文字颜色。样式按整个文字框生效。已有字体按钮的自定义布局可直接使用原按钮。
@@ -54,8 +58,8 @@ Xournal++ 个人版是一款可独立安装的 Windows 笔记应用，基于 [Xo
 
 每次打开个人版主窗口，程序都会在后台检查 GitHub 正式版。发现新版时，经你确认才会在浏览器中打开下载链接，不会自动安装。也可以通过 **帮助 → 检查更新** 打开[发布页](https://github.com/somebody-01/Xournal-Personal-Edition/releases)。命令行导出不会弹出更新提示。
 
-**从 v1.0.4 升级**时，保存笔记，退出个人版，再运行 v1.0.5 安装程序。在“确认原地升级”页核对原安装目录和安装范围，点击 **确认升级**。升级会保留笔记、个人设置和插件，以及桌面和开始菜单中的快捷方式。
+**从 v1.0.5 升级**时，保存笔记，退出个人版，再运行 v1.0.6 安装程序。在“确认原地升级”页核对原安装目录和安装范围，点击 **确认升级**。升级会保留笔记、个人设置和插件，以及桌面和开始菜单中的快捷方式。
 
-只有用安装向导安装的个人版 v1.0.4 支持原地升级。更早的个人版请先卸载再安装新版。官方版可以保留。
+只有用安装向导安装的个人版 v1.0.5 支持原地升级。更早的个人版请先卸载再安装新版。官方版可以保留。
 
 如需卸载，保存笔记并退出个人版，在 Windows **设置 → 应用 → 已安装的应用** 中卸载 **Xournal++ Personal**。笔记和个人设置会保留。

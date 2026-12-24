@@ -2,6 +2,12 @@
 
 [English](#english) · [发布流程](RELEASING.md) · [Release process](RELEASING.md#english)
 
+## [v1.0.6](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.6) · 2026-12-24
+
+- 修复 Windows 上使用数位笔或笔尾橡皮时，横向和纵向滚动条随抬笔、落笔反复展开和收窄的问题。指针移到滚动条上时，滚动条仍会正常展开。
+- 分屏时仍可将笔尖悬停在纸面上，直接用数位板拨盘滚动笔记。已有的滚动条位置和淡出设置保持不变。
+- 安装向导支持从 v1.0.5 原地升级，保留笔记、设置、插件和快捷方式。
+
 ## [v1.0.5](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.5) · 2026-12-24
 
 - 矩形选框与笔迹、文字框或图片部分相交即可选中整项，套索选择保持原样。
@@ -47,6 +53,12 @@
 ## English
 
 **Xournal++ Personal Edition · Changelog**
+
+### [v1.0.6](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.6) · 2026-12-24
+
+- Fixed a Windows issue that made both scrollbars expand and shrink each time you lifted or lowered a tablet pen or its eraser. Scrollbars still expand when you move the pointer over them.
+- In split view, you can still hover the pen over the page and turn the tablet dial to scroll. Your scrollbar placement and fade settings stay the same.
+- The installer supports in-place upgrades from v1.0.5 and keeps your notebooks, settings, plugins and shortcuts.
 
 ### [v1.0.5](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.5) · 2026-12-24
 
