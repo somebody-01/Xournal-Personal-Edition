@@ -2,6 +2,13 @@
 
 [English](#english) · [发布流程](RELEASING.md) · [Release process](RELEASING.md#english)
 
+## [v1.0.8](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.8) · 2026-12-25
+
+- 修复没有 PDF 或整页图片背景的笔记重新保存后可能丢失内嵌录音的问题。保存、另存为和自动保存都会保留原有的内嵌录音。
+- 钢笔笔迹、荧光笔标记和文字保留对应的录音时间戳。笔记中已有的内嵌 PDF 和批注也会保留。
+- 外链录音仍需与笔记一起备份，保存时不会自动嵌入。升级前请备份含录音的笔记原件。已丢失的录音需要从原始音频或旧备份中找回。
+- Windows 安装向导支持从 v1.0.7 原地升级，保留笔记、设置、插件和快捷方式。
+
 ## [v1.0.7](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.7) · 2026-12-25
 
 - 直接打开 PDF、选择“标注 PDF”或把一个本地 PDF 拖入窗口后，保存或另存为 `.xopp` 会把 PDF 和批注放在同一个文件里。即使原 PDF 移动、改名或删除，重新打开笔记仍能看到完整页面。
@@ -60,6 +67,13 @@
 ## English
 
 **Xournal++ Personal Edition · Changelog**
+
+### [v1.0.8](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.8) · 2026-12-25
+
+- Fixed a bug that could cause embedded recordings to disappear when saving a notebook without a PDF or full-page image background. Save, Save As and autosave now keep those recordings embedded.
+- Pen strokes, highlights and text retain their recording timestamps. Existing embedded PDFs and annotations stay in the notebook.
+- Saving leaves external audio links intact. Back up linked audio files along with your notebooks, and keep a copy of the originals before upgrading. Recovering a lost recording requires the original audio or a backup that still contains it.
+- The Windows installer supports in-place upgrades from v1.0.7 and keeps your notebooks, settings, plugins and shortcuts.
 
 ### [v1.0.7](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.7) · 2026-12-25
 

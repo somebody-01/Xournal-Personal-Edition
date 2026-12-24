@@ -12,6 +12,7 @@
 #pragma once
 
 #include <cstddef>   // for size_t
+#include <map>
 #include <memory>    // for unique_ptr
 #include <optional>  // for optional
 #include <string>    // for string
@@ -116,9 +117,7 @@ private:
      * nullopt if there is no such file.
      */
     std::unique_ptr<std::string> readZipAttachment(fs::path const& filename);
-    std::shared_ptr<const fs::path> extractPdfAttachment(const fs::path& member);
-
-    fs::path getTempFileForPath(fs::path const& filename);
+    std::shared_ptr<const fs::path> extractAttachment(const fs::path& member, const char* temporaryName);
 
 private:
     std::string lastError;
@@ -149,7 +148,7 @@ private:
     Text* text;
     Image* image;
     TexImage* teximage;
-    GHashTable* audioFiles = nullptr;
+    std::map<std::string, Document::AudioAttachment, std::less<>> audioFiles;
 
     const char* endRootTag = "xournal";
 
