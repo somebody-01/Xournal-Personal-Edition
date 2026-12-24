@@ -45,17 +45,35 @@ SaveHandler::SaveHandler(bool allowPackage): allowPackage(allowPackage) {
     this->attachBgId = 1;
 }
 
+void SaveHandler::registerAudio(const fs::path& source) {
+    auto [it, inserted] = packageAudio.try_emplace(source);
+    if (inserted) {
+        it->second = "attachments/audio-" + std::to_string(packageAudio.size());
+    }
+}
+
 void SaveHandler::prepareSave(const Document* doc, const fs::path& target) {
     backgroundImages.clear();
     packageAudio.clear();
+    audioSources.clear();
     packagePreview.reset();
     errorMessage.clear();
     embeddedPdf = allowPackage ? doc->getEmbeddedPdfSource() : nullptr;
     pdfSnapshot.reset();
     packageImages = false;
 
-    // Decide the format before writing the preview or any page. The first PDF
-    // page can follow blank pages, and legacy journals may only store a link.
+    if (allowPackage) {
+        // Keep temporary files alive even if the document closes before zip_close.
+        audioSources = doc->getAudioAttachments();
+        for (const auto& attachment: audioSources) {
+            if (attachment.standalone) {
+                registerAudio(*attachment.source);
+            }
+        }
+    }
+
+    // Decide the format before writing the preview or any page. External links
+    // may occur before the first embedded recording, or on another page.
     for (size_t i = 0; i < doc->getPageCount(); ++i) {
         const auto p = doc->getPage(i);
         p->getBackgroundImage().clearSaveState();
@@ -74,6 +92,16 @@ void SaveHandler::prepareSave(const Document* doc, const fs::path& target) {
         if (allowPackage && p->getBackgroundType().isImagePage() && p->getBackgroundImage().getPixbuf()) {
             packageImages = true;
         }
+        if (allowPackage) {
+            for (const auto* layer: p->getLayersView()) {
+                for (const auto* element: layer->getElementsView()) {
+                    const auto* audio = dynamic_cast<const AudioElement*>(element);
+                    if (audio && !audio->hasExternalAudioLink() && !audio->getAudioFilename().empty()) {
+                        registerAudio(audio->getAudioFilename());
+                    }
+                }
+            }
+        }
     }
 
     this->firstPdfPageVisited = false;
@@ -82,6 +110,13 @@ void SaveHandler::prepareSave(const Document* doc, const fs::path& target) {
     root.reset(new XmlNode("xournal"));
 
     writeHeader();
+
+    // Declarations must precede the strokes and text that refer to them.
+    for (const auto& [source, member]: packageAudio) {
+        auto* audio = new XmlNode("audio");
+        audio->setAttrib("fn", member);
+        root->addChild(audio);
+    }
 
     auto preview = doc->getPreview();
     if (preview && writesPackage()) {
@@ -123,15 +158,7 @@ void SaveHandler::writeTimestamp(XmlAudioNode* xmlAudioNode, const AudioElement*
             return;
         }
         if (writesPackage()) {
-            // The package reader resolves audio declarations before reading the strokes.
-            auto [it, inserted] = packageAudio.try_emplace(audioElement->getAudioFilename());
-            if (inserted) {
-                it->second = "attachments/audio-" + std::to_string(packageAudio.size());
-                auto audio = std::make_unique<XmlNode>("audio");
-                audio->setAttrib("fn", it->second);
-                root->prependChild(std::move(audio));
-            }
-            xmlAudioNode->setAttrib("fn", it->second);
+            xmlAudioNode->setAttrib("fn", packageAudio.at(audioElement->getAudioFilename()));
             return;
         }
         auto audioFilename = audioElement->getAudioFilename().generic_u8string();
@@ -147,7 +174,6 @@ void SaveHandler::visitStroke(XmlPointNode* stroke, const Stroke* s) {
 
     if (t == StrokeTool::PEN) {
         stroke->setAttrib("tool", "pen");
-        writeTimestamp(stroke, s);
     } else if (t == StrokeTool::ERASER) {
         stroke->setAttrib("tool", "eraser");
     } else if (t == StrokeTool::HIGHLIGHTER) {
@@ -158,6 +184,7 @@ void SaveHandler::visitStroke(XmlPointNode* stroke, const Stroke* s) {
         stroke->setAttrib("tool", "pen");
     }
 
+    writeTimestamp(stroke, s);
     stroke->setAttrib("color", getColorStr(s->getColor(), alpha).c_str());
 
     const auto& pts = s->getPointVector();
@@ -393,6 +420,14 @@ void SaveHandler::saveTo(const fs::path& filepath, ProgressListener* listener) {
             }
             for (const auto& [path, name]: packageAudio) {
                 package.addFile(name, path);
+            }
+            // libzip takes the current file size at addFile. Reject a truncated
+            // backing file before commit can replace the previous journal.
+            for (const auto& audio: audioSources) {
+                if (packageAudio.contains(*audio.source) && fs::file_size(*audio.source) != audio.originalSize) {
+                    errorMessage = _("An embedded recording changed size. The notebook has not been replaced.");
+                    return;
+                }
             }
             for (const auto& info: backgroundImages) {
                 if (info.newPath) {

@@ -19,6 +19,7 @@
 
 #include "control/xml/XmlNode.h"    // for XmlNode
 #include "model/BackgroundImage.h"  // for BackgroundImage
+#include "model/Document.h"
 #include "model/PageRef.h"          // for PageRef
 #include "util/Color.h"             // for Color
 #include "util/raii/CairoWrappers.h"
@@ -28,7 +29,6 @@
 class XmlPointNode;
 class ProgressListener;
 class AudioElement;
-class Document;
 class Layer;
 class OutputStream;
 class Stroke;
@@ -57,11 +57,13 @@ public:
     void updateDocumentInfo(Document* doc);
 
     const std::string& getErrorMessage();
-    bool writesPackage() const { return embeddedPdf || pdfSnapshot || packageImages; }
+    bool writesPackage() const { return embeddedPdf || pdfSnapshot || packageImages || !packageAudio.empty(); }
 
 private:
     std::shared_ptr<const XojPdfDocument> pdfSnapshot;
     bool packageImages = false;
+    std::vector<Document::AudioAttachment> audioSources;
+    void registerAudio(const fs::path& source);
 
 protected:
     bool allowPackage;

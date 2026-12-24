@@ -14,6 +14,7 @@
 #pragma once
 
 #include <cstddef>        // for size_t
+#include <cstdint>
 #include <memory>         // for unique_ptr
 #include <shared_mutex>   // for shared_mutex
 #include <string>         // for string
@@ -50,6 +51,16 @@ public:
     std::shared_ptr<const fs::path> getEmbeddedPdfSource() const;
     bool hasEmbeddedPdf() const { return static_cast<bool>(getEmbeddedPdfSource()); }
     void resetPdf();
+
+    // Extracted files can outlive the loader (and, during autosave, the document).
+    // A recording declared without any element is a standalone attachment.
+    struct AudioAttachment {
+        std::shared_ptr<const fs::path> source;
+        std::uintmax_t originalSize;
+        bool standalone = true;
+    };
+    void addAudioAttachment(AudioAttachment attachment);
+    const std::vector<AudioAttachment>& getAudioAttachments() const { return audioAttachments; }
 
     size_t getPageCount() const;
     size_t getPdfPageCount() const;
@@ -122,6 +133,7 @@ private:
     DocumentHandler* handler = nullptr;
 
     XojPdfDocument pdfDocument;
+    std::vector<AudioAttachment> audioAttachments;
 
     fs::path filepath;
     fs::path pdfFilepath;

@@ -79,11 +79,7 @@ LoadHandler::LoadHandler():
     initAttributes();
 }
 
-LoadHandler::~LoadHandler() {
-    if (this->audioFiles) {
-        g_hash_table_unref(this->audioFiles);
-    }
-}
+LoadHandler::~LoadHandler() = default;
 
 void LoadHandler::initAttributes() {
     this->zipFp = nullptr;
@@ -105,10 +101,9 @@ void LoadHandler::initAttributes() {
     this->text = nullptr;
     this->pages.clear();
 
-    if (this->audioFiles) {
-        g_hash_table_unref(this->audioFiles);
-    }
-    this->audioFiles = g_hash_table_new(g_str_hash, g_str_equal);
+    audioFiles.clear();
+    loadedFilename.clear();
+    loadedTimeStamp = 0;
 }
 
 auto LoadHandler::getLastError() -> string { return this->lastError; }
@@ -475,7 +470,7 @@ void LoadHandler::parseBgPdf() {
             if (this->isGzFile) {
                 pdfFilename = (fs::path{xournalFilepath} += ".") += pdfFilename;
             } else {
-                auto pdfSource = extractPdfAttachment(pdfFilename);
+                auto pdfSource = extractAttachment(pdfFilename, "xournal-bg-XXXXXX.pdf");
                 if (!pdfSource) {
                     return;
                 }
@@ -553,8 +548,10 @@ void LoadHandler::parseAudioReference(AudioElement* element) {
         fs::path path(xoj::util::utf8(fn));
         if (isGzFile) {
             element->setAudioFilename(std::move(path), true);
-        } else if (auto tempFile = getTempFileForPath(path); !tempFile.empty()) {
-            element->setAudioFilename(std::move(tempFile), /*externalLink=*/false);
+        } else if (auto it = audioFiles.find(fn); it != audioFiles.end()) {
+            element->setAudioFilename(*it->second.source, /*externalLink=*/false);
+        } else {
+            error("%s", FC(_F("Requested temporary file was not found for attachment {1}") % path.u8string()));
         }
     }
 }
@@ -785,73 +782,20 @@ void LoadHandler::parseLayer() {
     }
 }
 
-/**
- * Create a temporary file for the attached audio file.
- * The OS should take care of removing the file.
- */
 void LoadHandler::parseAudio() {
     const char* filename = LoadHandlerHelper::getAttrib("fn", false, this);
-
-    GFileIOStream* fileStream = nullptr;
-    xoj::util::GObjectSPtr<GFile> tmpFile(g_file_new_tmp("xournal_audio_XXXXXX.tmp", &fileStream, nullptr),
-                                          xoj::util::adopt);
-    if (!tmpFile) {
-        g_warning("Unable to create temporary file for audio attachment.");
+    if (!filename || isGzFile || !zipFp || audioFiles.contains(filename)) {
         return;
     }
-
-    GOutputStream* outputStream = g_io_stream_get_output_stream(G_IO_STREAM(fileStream));
-
-    zip_stat_t attachmentFileStat;
-    int statStatus = zip_stat(this->zipFp, filename, 0, &attachmentFileStat);
-    if (statStatus != 0) {
-        error("%s", FC(_F("Could not open attachment: {1}. Error message: {2}") % filename %
-                       zip_error_strerror(zip_get_error(this->zipFp))));
-        return;
-    }
-
-    gsize length = 0;
-    if (attachmentFileStat.valid & ZIP_STAT_SIZE) {
-        length = attachmentFileStat.size;
-    } else {
+    zip_stat_t info{};
+    if (zip_stat(zipFp, filename, 0, &info) != 0 || !(info.valid & ZIP_STAT_SIZE)) {
         error("%s", FC(_F("Could not open attachment: {1}. Error message: No valid file size provided") % filename));
         return;
     }
-
-    zip_file_t* attachmentFile = zip_fopen(this->zipFp, filename, 0);
-
-    if (!attachmentFile) {
-        error("%s", FC(_F("Could not open attachment: {1}. Error message: {2}") % filename %
-                       zip_error_strerror(zip_get_error(this->zipFp))));
-        return;
+    auto source = extractAttachment(fs::path(xoj::util::utf8(filename)), "xournal_audio_XXXXXX.tmp");
+    if (source) {
+        audioFiles.emplace(filename, Document::AudioAttachment{std::move(source), info.size});
     }
-
-    gpointer data = g_malloc(1024);
-    zip_uint64_t readBytes = 0;
-    while (readBytes < length) {
-        zip_int64_t read = zip_fread(attachmentFile, data, 1024);
-        if (read == -1) {
-            g_free(data);
-            zip_fclose(attachmentFile);
-            error("%s", FC(_F("Could not open attachment: {1}. Error message: Could not read file") % filename));
-            return;
-        }
-
-        gboolean writeSuccessful =
-                g_output_stream_write_all(outputStream, data, static_cast<gsize>(read), nullptr, nullptr, nullptr);
-        if (!writeSuccessful) {
-            g_free(data);
-            zip_fclose(attachmentFile);
-            error("%s", FC(_F("Could not open attachment: {1}. Error message: Could not write file") % filename));
-            return;
-        }
-
-        readBytes += static_cast<zip_uint64_t>(read);
-    }
-    g_free(data);
-    zip_fclose(attachmentFile);
-
-    g_hash_table_insert(this->audioFiles, g_strdup(filename), g_file_get_path(tmpFile.get()));
 }
 
 void LoadHandler::parserStartElement(GMarkupParseContext* context, const gchar* elementName,
@@ -1114,8 +1058,34 @@ auto LoadHandler::loadDocument(fs::path const& filepath) -> std::unique_ptr<Docu
     if (!parseXml()) {
         closeFile();
         this->doc.reset();
+        audioFiles.clear();
         return nullptr;
     }
+
+    if (!audioFiles.empty()) {
+        // Classify only after loading: the parser may discard an invisible
+        // stroke. Its recording is then independent of any surviving element.
+        std::map<fs::path, Document::AudioAttachment*> byPath;
+        for (auto& [name, attachment]: audioFiles) {
+            byPath.emplace(*attachment.source, &attachment);
+        }
+        for (const auto& p: pages) {
+            for (const auto* layer: p->getLayersView()) {
+                for (const auto* element: layer->getElementsView()) {
+                    const auto* audio = dynamic_cast<const AudioElement*>(element);
+                    if (audio && !audio->hasExternalAudioLink() && !audio->getAudioFilename().empty()) {
+                        if (auto it = byPath.find(audio->getAudioFilename()); it != byPath.end()) {
+                            it->second->standalone = false;
+                        }
+                    }
+                }
+            }
+        }
+        for (auto& [name, attachment]: audioFiles) {
+            doc->addAudioAttachment(std::move(attachment));
+        }
+    }
+    audioFiles.clear();
 
     if (fileVersion == 1) {
         // This is a Xournal document, not a Xournal++
@@ -1134,7 +1104,8 @@ auto LoadHandler::loadDocument(fs::path const& filepath) -> std::unique_ptr<Docu
     return std::move(this->doc);
 }
 
-auto LoadHandler::extractPdfAttachment(const fs::path& member) -> std::shared_ptr<const fs::path> {
+auto LoadHandler::extractAttachment(const fs::path& member, const char* temporaryName)
+        -> std::shared_ptr<const fs::path> {
     const auto name = member.generic_u8string();
     std::unique_ptr<zip_file_t, decltype(&zip_fclose)> input(zip_fopen(zipFp, char_cast(name.c_str()), 0), zip_fclose);
     if (!input) {
@@ -1143,7 +1114,7 @@ auto LoadHandler::extractPdfAttachment(const fs::path& member) -> std::shared_pt
     }
 
     GFileIOStream* rawStream = nullptr;
-    xoj::util::GObjectSPtr<GFile> file(g_file_new_tmp("xournal-bg-XXXXXX.pdf", &rawStream, &error), xoj::util::adopt);
+    xoj::util::GObjectSPtr<GFile> file(g_file_new_tmp(temporaryName, &rawStream, &error), xoj::util::adopt);
     if (!file) {
         return {};
     }
@@ -1214,16 +1185,6 @@ auto LoadHandler::readZipAttachment(fs::path const& filename) -> std::unique_ptr
     zip_fclose(attachmentFile);
 
     return data;
-}
-
-auto LoadHandler::getTempFileForPath(fs::path const& filename) -> fs::path {
-    gpointer tmpFilename = g_hash_table_lookup(this->audioFiles, filename.u8string().c_str());
-    if (tmpFilename) {
-        return fs::path(xoj::util::utf8(static_cast<char*>(tmpFilename)));
-    }
-
-    error("%s", FC(_F("Requested temporary file was not found for attachment {1}") % filename.u8string()));
-    return "";
 }
 
 auto LoadHandler::getFileVersion() const -> int { return this->fileVersion; }

@@ -86,6 +86,7 @@ void Document::clearDocument(bool destroy) {
     }
 
     this->pages.clear();
+    this->audioAttachments.clear();
     this->pageIndex.reset();
     freeTreeContentModel();
 
@@ -106,6 +107,8 @@ void Document::setFilepath(fs::path filepath) { this->filepath = std::move(filep
 auto Document::getFilepath() const -> fs::path { return filepath; }
 
 auto Document::getPdfFilepath() const -> fs::path { return pdfFilepath; }
+
+void Document::addAudioAttachment(AudioAttachment attachment) { audioAttachments.push_back(std::move(attachment)); }
 
 auto Document::createSaveFoldername(const fs::path& lastSavePath) const -> fs::path {
     if (!filepath.empty()) {
@@ -445,6 +448,7 @@ auto Document::operator=(const Document& doc) -> Document& {
 
     // Copy PDF Document
     this->pdfDocument = doc.pdfDocument;
+    this->audioAttachments = doc.audioAttachments;
 
     this->password = doc.password;
     this->createBackupOnSave = doc.createBackupOnSave;

@@ -4,9 +4,17 @@
 
 Personal Edition is a standalone Windows app based on [Xournal++](https://github.com/xournalpp/xournalpp). Import an editable PDF from Goodnotes to edit text, move images and erase handwriting. A single shortcut can switch pens and colors together.
 
-**[Download the Windows x64 installer · v1.0.7](https://github.com/somebody-01/Xournal-Personal-Edition/releases/download/v1.0.7/Xournal-Personal-Edition-v1.0.7-Setup-x64.exe)** · [Full offline package and SHA-256 checksums](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.7) · [Changelog](CHANGELOG.md#english)
+**[Download the Windows x64 installer · v1.0.8](https://github.com/somebody-01/Xournal-Personal-Edition/releases/download/v1.0.8/Xournal-Personal-Edition-v1.0.8-Setup-x64.exe)** · [Full offline package and SHA-256 checksums](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.8) · [Changelog](CHANGELOG.md#english)
 
-## v1.0.7 saves the PDF and your annotations in one `.xopp` file
+## v1.0.8 keeps embedded recordings when you save
+
+Even in notebooks without a PDF or full-page image background, **Save** (`Ctrl+S`), **Save As** and autosave keep recordings already embedded in the `.xopp` file. Pen strokes, highlights and text retain their recording timestamps. Existing embedded PDFs and annotations stay in place, so you can keep working without importing the PDF again.
+
+Cutting and pasting strokes within the same open notebook keeps their embedded recordings. While a selection contains embedded audio, the autosave timer defers the save. Deselect the items and wait for the next interval, or press `Ctrl+S` to save immediately.
+
+**Check how your recordings are stored before backing up.** Older notebooks may link to separate audio files. Saving leaves those links intact and does not embed the files. Back up the audio files alongside your notebook. If a recording was lost after saving in an older version, look for the original audio or a backup that still contains it. Upgrading alone cannot restore a lost recording.
+
+## Save a PDF and your annotations in one `.xopp` file
 
 Press `Ctrl+O` to open a PDF, choose **File → Annotate PDF** or drag a single local PDF into the window. Add your notes, then press `Ctrl+S` or choose **Save As** to create an `.xopp` notebook. Once the save finishes, you can move, rename or delete the original PDF and still see the pages and annotations when you reopen the notebook. Full-page image backgrounds are embedded too. Autosave includes these backgrounds in recovery files.
 
@@ -18,7 +26,7 @@ If automatic loading of matching notebooks is enabled, opening or dropping a PDF
 2. When the pages display correctly, save again or use **Save As** to create a new `.xopp`. Upgrading the app alone leaves older notebooks untouched.
 3. Close the notebook, temporarily move the original PDF or attachment and reopen the newly saved `.xopp` to check the pages and annotations. Other notebooks may still need these files, so avoid deleting them in bulk.
 
-Legacy `.xoj` export works as before. Back up externally linked recordings separately.
+Legacy `.xoj` export works as before.
 
 ## Selection, text and saving
 
@@ -69,8 +77,8 @@ The medium pen on the toolbar is 0.73 mm. The red pen shortcut stores its own 0.
 
 Each time the main window opens, Personal Edition checks GitHub for a new stable release in the background. It asks before opening the download link in your browser. Nothing is installed automatically. You can also choose **Help → 检查更新** (Check for updates) to open the [releases page](https://github.com/somebody-01/Xournal-Personal-Edition/releases). Command-line exports run without update prompts.
 
-**To upgrade from v1.0.6**, save your notes, close Personal Edition and run the v1.0.7 installer. On the **确认原地升级** (Confirm in-place upgrade) page, check the installation folder and who the app is installed for, then click **确认升级** (Confirm upgrade). Setup keeps your notebooks, settings and plugins. Your desktop and Start menu shortcuts stay in place.
+**Before upgrading from v1.0.7**, back up the original `.xopp` files that contain recordings. If you have unsaved edits in the older version, use **Save As** to keep a separate copy of your changes and retain the original. Close Personal Edition and run the v1.0.8 installer. On the **确认原地升级** (Confirm in-place upgrade) page, check the installation folder and who the app is installed for, then click **确认升级** (Confirm upgrade). Setup keeps your notebooks, settings and plugins. Your desktop and Start menu shortcuts stay in place.
 
-Only copies of Personal Edition v1.0.6 installed with the setup wizard support this upgrade. For older versions, uninstall Personal Edition before installing the new version. You can keep the official edition.
+Only copies of Personal Edition v1.0.7 installed with the setup wizard support this upgrade. For older versions, uninstall Personal Edition before installing the new version. You can keep the official edition.
 
 To uninstall, save your notes and close Personal Edition. Remove **Xournal++ Personal** under **Windows Settings → Apps → Installed apps**. Your notebooks and personal settings stay in place.

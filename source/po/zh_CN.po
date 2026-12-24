@@ -566,6 +566,10 @@ msgid "PDF Export"
 msgstr "输出为PDF"
 
 #: ../src/core/control/xojfile/SaveHandler.cpp
+msgid "An embedded recording changed size. The notebook has not been replaced."
+msgstr "内嵌录音的大小发生了变化，原笔记未被覆盖。"
+
+#: ../src/core/control/xojfile/SaveHandler.cpp
 msgid "The PDF background for notebook page {1} is missing. Select a complete PDF before saving."
 msgstr "笔记第 {1} 页缺少 PDF 背景。请先选择包含所需页面的完整 PDF，再保存笔记。"
 

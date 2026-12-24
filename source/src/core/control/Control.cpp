@@ -66,6 +66,7 @@
 #include "gui/toolbarMenubar/ToolMenuHandler.h"                  // for Tool...
 #include "gui/toolbarMenubar/model/ToolbarData.h"                // for Tool...
 #include "gui/toolbarMenubar/model/ToolbarModel.h"               // for Tool...
+#include "model/AudioElement.h"
 #include "model/BackgroundImage.h"                               // for Back...
 #include "model/Compass.h"                                       // for Comp...
 #include "model/Document.h"                                      // for Docu...
@@ -335,6 +336,16 @@ auto Control::autosaveCallback(Control* control) -> bool {
         return true;
     }
 
+    // An active selection temporarily owns its elements outside the page layers.
+    // Don't replace a good recovery file with one missing a selected recording.
+    if (auto* selection = control->win ? control->win->getXournal()->getSelection() : nullptr) {
+        for (const auto* element: selection->getElementsView()) {
+            const auto* audio = dynamic_cast<const AudioElement*>(element);
+            if (audio && !audio->getAudioFilename().empty() && !audio->hasExternalAudioLink()) {
+                return true;  // Leave the change pending for the next timer tick.
+            }
+        }
+    }
     auto* job = new AutosaveJob(control);
     control->scheduler->addJob(job, JOB_PRIORITY_NONE);
     job->unref();
@@ -2355,6 +2366,7 @@ void Control::clipboardPasteXournal(ObjectInputStream& in) {
     }
 
     auto selection = std::make_unique<EditSelection>(this, page, page->getSelectedLayer(), view);
+    const auto attachments = this->doc->getAudioAttachments();
     this->doc->unlock();
 
     try {
@@ -2389,6 +2401,17 @@ void Control::clipboardPasteXournal(ObjectInputStream& in) {
             }
 
             element->readSerialized(in);
+
+            // The clipboard only carries paths. A cut/paste within this journal
+            // can reuse its own attachment, never an arbitrary clipboard file.
+            if (auto* audio = dynamic_cast<AudioElement*>(element.get()); audio && !audio->getAudioFilename().empty()) {
+                for (const auto& attachment: attachments) {
+                    if (audio->getAudioFilename() == *attachment.source) {
+                        audio->setAudioFilename(*attachment.source, /*externalLink=*/false);
+                        break;
+                    }
+                }
+            }
 
             pasteAddUndoAction->addElement(layer, element.get(), layer->indexOf(element.get()));
             // Todo: unique_ptr
