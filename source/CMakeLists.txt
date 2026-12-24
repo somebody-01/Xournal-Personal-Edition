@@ -21,7 +21,7 @@ endif()
 ## Project related Variables
 ## Also update changelog in debian folder!
 project(xournalpp
-        VERSION 1.0.6
+        VERSION 1.0.7
         DESCRIPTION "Xournal++ Personal"
         HOMEPAGE_URL "https://github.com/somebody-01/Xournal-Personal-Edition"
         LANGUAGES CXX C)

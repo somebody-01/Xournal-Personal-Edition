@@ -12,6 +12,7 @@
 #include "pdf/base/XojPdfDocument.h"
 #include "util/OutputStream.h"
 #include "util/PathUtil.h"
+#include "util/i18n.h"
 
 namespace {
 // XML may contain hundreds of MB of base64 image data. Spool it rather than keeping
@@ -91,10 +92,13 @@ void JournalPackage::addXml(XmlNode& root, ProgressListener* listener) {
 }
 
 void JournalPackage::addPdf(const XojPdfDocument& pdf) {
+    if (!pdf.isLoaded()) {
+        throw std::runtime_error(_("PDF background missing"));
+    }
     const auto path = scratch / "bg.pdf";
     GError* error = nullptr;
     if (!pdf.save(path, &error) || error) {
-        std::string message = error ? error->message : "Could not save the recovery PDF";
+        std::string message = error ? error->message : "Could not embed the PDF background";
         g_clear_error(&error);
         throw std::runtime_error(message);
     }

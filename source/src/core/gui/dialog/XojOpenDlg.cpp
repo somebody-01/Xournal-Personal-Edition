@@ -44,20 +44,9 @@ static std::function<void(fs::path, Args...)> addSetLastSavePathToCallback(
 }
 
 
-constexpr auto ATTACH_CHOICE_ID = "attachPdfChoice";
-static void addAttachChoice(GtkFileChooser* fc) {
-    gtk_file_chooser_add_choice(fc, ATTACH_CHOICE_ID, _("Attach file to the journal"), nullptr, nullptr);
-    gtk_file_chooser_set_choice(fc, ATTACH_CHOICE_ID, "false");
-}
-
 // Helper class, for a single open dialog
 class FileDlg {
 public:
-    /**
-     * Creates an open file dialog. The callback is only called if a file is actually chosen
-     * @param callback(path, attachPdf)
-     */
-    FileDlg(const char* title, std::function<void(fs::path, bool)> callback);
     /**
      * Creates an open file dialog. The callback is only called if a file is actually chosen
      * @param callback(path)
@@ -70,7 +59,7 @@ public:
 private:
     xoj::util::GtkWindowUPtr window;
 
-    std::function<void(fs::path, bool)> callback;
+    std::function<void(fs::path)> callback;
     gulong signalId{};
 };
 
@@ -82,7 +71,7 @@ static GtkWindow* makeWindow(const char* title) {
     return GTK_WINDOW(win);
 }
 
-FileDlg::FileDlg(const char* title, std::function<void(fs::path, bool)> callback):
+FileDlg::FileDlg(const char* title, std::function<void(fs::path)> callback):
         window(makeWindow(title)), callback(std::move(callback)) {
     this->signalId = g_signal_connect(
             window.get(), "response", G_CALLBACK(+[](GtkDialog* win, int response, gpointer data) {
@@ -94,17 +83,11 @@ FileDlg::FileDlg(const char* title, std::function<void(fs::path, bool)> callback
                                                     gtk_file_chooser_get_file(GTK_FILE_CHOOSER(win)), xoj::util::adopt)
                                                     .get());
 
-                    bool attach = false;
-                    if (const char* choice = gtk_file_chooser_get_choice(GTK_FILE_CHOOSER(win), ATTACH_CHOICE_ID);
-                        choice) {
-                        attach = std::strcmp(choice, "true") == 0;
-                    }
-
                     // We need to call gtk_window_close() before invoking the callback, because if the callback pops up
                     // another dialog, the first one won't close...
                     // So we postpone the callback
-                    Util::execInUiThread([cb = std::move(self->callback), path = std::move(path), attach]() {
-                        cb(std::move(path), attach);
+                    Util::execInUiThread([cb = std::move(self->callback), path = std::move(path)]() {
+                        cb(std::move(path));
                     });
                 }
                 // Closing the window causes another "response" signal, which we want to ignore
@@ -113,9 +96,6 @@ FileDlg::FileDlg(const char* title, std::function<void(fs::path, bool)> callback
             }),
             this);
 }
-
-FileDlg::FileDlg(const char* title, std::function<void(fs::path)> callback):
-        FileDlg(title, [cb = std::move(callback)](fs::path path, bool) { cb(std::move(path)); }) {}
 
 
 void xoj::OpenDlg::showOpenTemplateDialog(GtkWindow* parent, Settings* settings,
@@ -161,7 +141,7 @@ void xoj::OpenDlg::showGoodnotesPdfDialog(GtkWindow* parent, Settings* settings,
 }
 
 void xoj::OpenDlg::showAnnotatePdfDialog(GtkWindow* parent, Settings* settings,
-                                         std::function<void(fs::path, bool)> callback) {
+                                         std::function<void(fs::path)> callback) {
     auto popup = xoj::popup::PopupWindowWrapper<FileDlg>(_("Annotate Pdf file"),
                                                          addSetLastSavePathToCallback(std::move(callback), settings));
 
@@ -173,19 +153,17 @@ void xoj::OpenDlg::showAnnotatePdfDialog(GtkWindow* parent, Settings* settings,
     addlastSavePathShortcut(fc, settings);
     setCurrentFolderToLastOpenPath(fc, settings);
 
-    addAttachChoice(fc);
-
     popup.show(parent);
 }
 
 void xoj::OpenDlg::showOpenImageDialog(GtkWindow* parent, Settings* settings,
-                                       std::function<void(fs::path, bool)> callback) {
+                                       std::function<void(fs::path)> callback) {
     auto popup = xoj::popup::PopupWindowWrapper<FileDlg>(_("Choose image file"),
-                                                         [cb = std::move(callback), settings](fs::path p, bool attach) {
+                                                         [cb = std::move(callback), settings](fs::path p) {
                                                              if (auto folder = p.parent_path(); !folder.empty()) {
                                                                  settings->setLastImagePath(folder);
                                                              }
-                                                             cb(std::move(p), attach);
+                                                             cb(std::move(p));
                                                          });
 
     auto* fc = GTK_FILE_CHOOSER(popup.getPopup()->getWindow());
@@ -196,8 +174,6 @@ void xoj::OpenDlg::showOpenImageDialog(GtkWindow* parent, Settings* settings,
     if (!settings->getLastImagePath().empty()) {
         gtk_file_chooser_set_current_folder(fc, Util::toGFile(settings->getLastImagePath()).get(), nullptr);
     }
-
-    addAttachChoice(fc);
 
     popup.show(parent);
 }

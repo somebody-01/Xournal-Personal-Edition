@@ -46,24 +46,34 @@ SaveHandler::SaveHandler(bool allowPackage): allowPackage(allowPackage) {
 }
 
 void SaveHandler::prepareSave(const Document* doc, const fs::path& target) {
-    prepare(doc, target, false);
-}
-
-void SaveHandler::prepareAutosave(const Document* doc, const fs::path& target) {
-    prepare(doc, target, true);
-}
-
-void SaveHandler::prepare(const Document* doc, const fs::path& target, bool autosave) {
     backgroundImages.clear();
     packageAudio.clear();
     packagePreview.reset();
     errorMessage.clear();
     embeddedPdf = allowPackage ? doc->getEmbeddedPdfSource() : nullptr;
-    recoveryPdf.reset();
-    if (autosave && allowPackage && !embeddedPdf && doc->isAttachPdf()) {
-        // Retain the loaded PDF until the recovery package is written, even if the
-        // user closes the document or changes its background in the meantime.
-        recoveryPdf = std::make_shared<XojPdfDocument>(doc->getPdfDocument());
+    pdfSnapshot.reset();
+    packageImages = false;
+
+    // Decide the format before writing the preview or any page. The first PDF
+    // page can follow blank pages, and legacy journals may only store a link.
+    for (size_t i = 0; i < doc->getPageCount(); ++i) {
+        const auto p = doc->getPage(i);
+        p->getBackgroundImage().clearSaveState();
+        if (allowPackage && p->getBackgroundType().isPdfPage()) {
+            if (!embeddedPdf && !pdfSnapshot) {
+                // Keep the loaded document alive for the writer. Reopening its original
+                // path could embed a different file if the user replaced it.
+                pdfSnapshot = std::make_shared<XojPdfDocument>(doc->getPdfDocument());
+            }
+            if (p->getPdfPageNr() >= doc->getPdfPageCount()) {
+                errorMessage = FS(_F("The PDF background for notebook page {1} is missing. "
+                                     "Select a complete PDF before saving.") % (i + 1));
+                return;
+            }
+        }
+        if (allowPackage && p->getBackgroundType().isImagePage() && p->getBackgroundImage().getPixbuf()) {
+            packageImages = true;
+        }
     }
 
     this->firstPdfPageVisited = false;
@@ -80,11 +90,6 @@ void SaveHandler::prepare(const Document* doc, const fs::path& target, bool auto
         auto* image = new XmlImageNode("preview");
         image->setImage(preview.get());
         this->root->addChild(image);
-    }
-
-    for (size_t i = 0; i < doc->getPageCount(); i++) {
-        PageRef p = doc->getPage(i);
-        p->getBackgroundImage().clearSaveState();
     }
 
     for (size_t i = 0; i < doc->getPageCount(); i++) {
@@ -110,9 +115,9 @@ void SaveHandler::writeTimestamp(XmlAudioNode* xmlAudioNode, const AudioElement*
     if (!audioElement->getAudioFilename().empty()) {
         /** set stroke timestamp value to the XmlPointNode */
         xmlAudioNode->setAttrib("ts", audioElement->getTimestamp());
-        // A legacy document references recordings by path. Do not read those files
-        // into a recovery archive or fail the entire autosave if a link is offline.
-        if (writesPackage() && (recoveryPdf || audioElement->hasExternalAudioLink())) {
+        // A PDF migration must neither read offline links nor turn a recording
+        // extracted from the journal into a link to a temporary file.
+        if (writesPackage() && audioElement->hasExternalAudioLink()) {
             const auto path = audioElement->getAudioFilename().generic_u8string();
             xmlAudioNode->setAttrib("audioLink", char_cast(path.c_str()));
             return;
@@ -319,7 +324,7 @@ void SaveHandler::visitPage(XmlNode* root, ConstPageRef p, const Document* doc, 
             char* filename = g_strdup_printf("%i", cloneId);
             background->setAttrib("filename", filename);
             g_free(filename);
-        } else if (p->getBackgroundImage().isAttached() && p->getBackgroundImage().getPixbuf()) {
+        } else if ((writesPackage() || p->getBackgroundImage().isAttached()) && p->getBackgroundImage().getPixbuf()) {
             char* filename = g_strdup_printf("bg_%d.png", this->attachBgId++);
             background->setAttrib("domain", "attach");
             background->setAttrib("filename", filename);
@@ -371,12 +376,15 @@ void SaveHandler::writeBackgroundName(XmlNode* background, ConstPageRef p) {
 }
 
 void SaveHandler::saveTo(const fs::path& filepath, ProgressListener* listener) {
+    if (!errorMessage.empty()) {
+        return;
+    }
     if (writesPackage()) {
         try {
             JournalPackage package(filepath);
             package.addXml(*root, listener);
-            if (firstPdfPageVisited && recoveryPdf) {
-                package.addPdf(*recoveryPdf);
+            if (firstPdfPageVisited && pdfSnapshot) {
+                package.addPdf(*pdfSnapshot);
             } else if (firstPdfPageVisited) {
                 package.addFile("attachments/bg.pdf", *embeddedPdf);
             }
@@ -436,7 +444,7 @@ void SaveHandler::saveTo(OutputStream* out, const fs::path& filepath, ProgressLi
 
 void SaveHandler::updateDocumentInfo(Document* doc) {
     for (auto& info: backgroundImages) {
-        if (info.newPath) {
+        if (info.newPath && !writesPackage()) {
             info.image.setFilepath(std::move(info.newPath.value()));
         }
         info.image.setCloneId(info.newId);

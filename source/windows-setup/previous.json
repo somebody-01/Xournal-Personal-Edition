@@ -1,6 +1,6 @@
 {
   "id": "XournalPP-Personal",
-  "version": "v1.0.5",
+  "version": "v1.0.6",
   "files": {
     "AUTHORS.txt": "cc651c75c018c8498aa240efac65926493bd8a1ceff99ac55884e63c25e30667",
     "bin/gdbus.exe": "ea4205e85754df47c625d8d6fe92157a6d0e2c3b1fd66f69b40b9026a234e1ae",
@@ -110,8 +110,8 @@
     "bin/nss3.dll": "c7209e00020d615b70446f30b11dc0a4906468a8939ed98dda2a07732cbc147b",
     "bin/nssutil3.dll": "575a955cf33d25f8fbcd7947bd05d78e5570149b5f77cbb6f316def7d77952cf",
     "bin/smime3.dll": "8ec2a0693514bb85b9266caf47fed44ab39505607e22122d1f151e538443fd2b",
-    "bin/XournalPP-Personal.exe": "9846e5e8597e6c240aef53ea19a953fe3de5491aba1648d87d54d58e67260a96",
-    "bin/xournalpp.exe": "a3495da81eecda8424d63d242f63b12504f9a404f74a64b328bc20580a2fa428",
+    "bin/XournalPP-Personal.exe": "f3819df14bac6231ca7fb228d63f06c03ab5c0d8149df24938cda607cd252109",
+    "bin/xournalpp.exe": "b6ea6052b3210a8756c3d3da857fcc05a1261622ffe30986c30ca747bc463e38",
     "bin/zlib1.dll": "93e9243a44c29200eeacaf9658efe2558581770e4b11ca4b500e18e424a6e3b5",
     "etc/fonts/fonts.conf": "888ba5feb74b1d6fac06162a01466e6221ebec934be620b6f60b805bb3ce289e",
     "lib/gdk-pixbuf-2.0/2.10.0/loaders/io-wmf.dll": "d62c3ac1c224d40e51711518109f63825c5eebe69994d831070ffb19db9110f2",
@@ -3909,6 +3909,6 @@
     "share/xournalpp/ui/toolbarCustomizeDialog.glade": "d073b9f73350eac7ae51850bf5bff2aab8dd88fa72d1da27293d39d448b5a2d3",
     "share/xournalpp/ui/toolbarManageDialog.glade": "7606c687a978aabcc0ebbfa195d270ca3a2a070843e99b23018c23d86b9b828f",
     "share/xournalpp/ui/xournalpp.css": "be20f16c942478cbf039e85921a560b38e1e30ee6e961cb6ac534ff5e49d6766",
-    "Uninstall.exe": "9a15072318663d98d6dfb077ec70121bc58848628e615b5d9b407309aacf5d22"
+    "Uninstall.exe": "3d5d272f0baf836f9f4823902282444b161bb095c74d4f617173431665b8a87e"
   }
 }

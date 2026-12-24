@@ -97,11 +97,10 @@ auto ImagesDialog::isImageAlreadyInTheList(BackgroundImage& image) -> bool {
 }
 
 void ImagesDialog::filechooserButtonCallback(GtkButton*, ImagesDialog* dlg) {
-    xoj::OpenDlg::showOpenImageDialog(dlg->window.get(), dlg->settings, [dlg](fs::path p, bool attach) {
+    xoj::OpenDlg::showOpenImageDialog(dlg->window.get(), dlg->settings, [dlg](fs::path p) {
         BackgroundImage img;
         GError* err = nullptr;
         img.loadFile(p, &err);
-        img.setAttach(attach);
         if (err) {
             XojMsgBox::showErrorToUser(dlg->window.get(),
                                        FS(_F("This image could not be loaded. Error message: {1}") % err->message));
