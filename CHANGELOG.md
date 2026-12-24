@@ -2,6 +2,13 @@
 
 [English](#english) · [发布流程](RELEASING.md) · [Release process](RELEASING.md#english)
 
+## [v1.0.7](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.7) · 2026-12-25
+
+- 直接打开 PDF、选择“标注 PDF”或把一个本地 PDF 拖入窗口后，保存或另存为 `.xopp` 会把 PDF 和批注放在同一个文件里。即使原 PDF 移动、改名或删除，重新打开笔记仍能看到完整页面。
+- 整页图片背景也随笔记保存。自动保存的恢复文件同样包含 PDF 和图片背景。
+- 旧笔记若依赖外部 PDF 或同名的 `.xopp.bg.pdf`，确认背景显示正常后重新保存即可内嵌。原件已丢失时，需先找回并重新指定 PDF。外链录音和旧版 `.xoj` 导出方式保持不变。
+- Windows 安装向导支持从 v1.0.6 原地升级，保留笔记、设置、插件和快捷方式。
+
 ## [v1.0.6](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.6) · 2026-12-24
 
 - 修复 Windows 上使用数位笔或笔尾橡皮时，横向和纵向滚动条随抬笔、落笔反复展开和收窄的问题。指针移到滚动条上时，滚动条仍会正常展开。
@@ -53,6 +60,13 @@
 ## English
 
 **Xournal++ Personal Edition · Changelog**
+
+### [v1.0.7](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.7) · 2026-12-25
+
+- Open a PDF, choose **Annotate PDF** or drag a single local PDF into the window. **Save** and **Save As** now embed the PDF alongside your annotations in the `.xopp` file. The pages remain visible if you move, rename or delete the original PDF.
+- Notebooks also include full-page image backgrounds. Autosave embeds both PDF and image backgrounds in recovery files.
+- For older notebooks that rely on an external PDF or a matching `.xopp.bg.pdf`, check that the pages display correctly and save again to embed the background. If the PDF is missing, locate a copy and relink it first. External audio links and legacy `.xoj` export work as before.
+- The Windows installer supports in-place upgrades from v1.0.6 and keeps your notebooks, settings, plugins and shortcuts.
 
 ### [v1.0.6](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.6) · 2026-12-24
 

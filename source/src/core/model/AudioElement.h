@@ -30,7 +30,9 @@ public:
     void setTimestamp(size_t timestamp);
     size_t getTimestamp() const;
 
-    void setAudioFilename(fs::path fn, bool externalLink = false);
+    // Only a recording extracted from a journal has a temporary backing file.
+    // Recorder and legacy filenames are links, even if absolute.
+    void setAudioFilename(fs::path fn, bool externalLink = true);
     auto getAudioFilename() const -> fs::path const&;
     bool hasExternalAudioLink() const { return externalAudio; }
 

@@ -19,6 +19,7 @@
 
 #include "control/xojfile/LoadHandler.h"
 #include "control/xojfile/SaveHandler.h"
+#include "control/xojfile/XojExportHandler.h"
 #include "model/Element.h"
 #include "model/Image.h"
 #include "model/PageRef.h"
@@ -575,7 +576,7 @@ TEST(ControlLoadHandler, testLoadStoreCJK) {
     check_element(2, u8"テスト");
 }
 
-TEST(ControlLoadHandler, testRelativePath) {
+TEST(ControlLoadHandler, LegacyExportRetainsRelativeAndAbsolutePaths) {
     auto doc = LoadHandler().loadDocument(GET_TESTFILE(u8"load/relativePaths.xopp"));
     ASSERT_TRUE(doc) << "Unable to load test file \"load/relativePaths.xopp\"";
     const auto& pdffile = doc->getPdfFilepath();
@@ -591,10 +592,10 @@ TEST(ControlLoadHandler, testRelativePath) {
 
     auto saveReloadTest = [&](const fs::path& dir) {
         std::cout << "Test saving in " << dir.string() << std::endl;
-        const fs::path outPath = dir / "xournalpp-test-units_ControlLoaderHandler_testRelativePath.xopp";
+        const fs::path outPath = dir / "xournalpp-test-units_ControlLoaderHandler_testRelativePath.xoj";
         ASSERT_TRUE(!fs::exists(outPath));
 
-        SaveHandler saver;
+        XojExportHandler saver;
         saver.prepareSave(doc.get(), outPath);
         saver.saveTo(outPath);
         EXPECT_TRUE(saver.getErrorMessage().empty());

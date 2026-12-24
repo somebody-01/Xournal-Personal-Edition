@@ -433,6 +433,20 @@ void MainWindow::dragDataRecived(GtkWidget* widget, GdkDragContext* dragContext,
 
     gchar** uris = gtk_selection_data_get_uris(data);
     if (uris) {
+        // Opening a single local PDF must follow the usual unsaved-changes
+        // prompt and same-name journal lookup, just like File > Open.
+        if (uris[0] && !uris[1]) {
+            xoj::util::GObjectSPtr<GFile> file(g_file_new_for_uri(uris[0]), xoj::util::adopt);
+            if (g_file_is_native(file.get())) {
+                const auto path = Util::fromGFile(file.get());
+                if (Util::hasPdfFileExt(path)) {
+                    g_strfreev(uris);
+                    gtk_drag_finish(dragContext, true, false, time);
+                    win->control->openFile(path);
+                    return;
+                }
+            }
+        }
         for (int i = 0; uris[i] != nullptr && i < 3; i++) {
             const char* uri = uris[i];
 
@@ -473,6 +487,7 @@ void MainWindow::dragDataRecived(GtkWidget* widget, GdkDragContext* dragContext,
         gtk_drag_finish(dragContext, true, false, time);
 
         g_strfreev(uris);
+        return;
     }
 
     gtk_drag_finish(dragContext, false, false, time);

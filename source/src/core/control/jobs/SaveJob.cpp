@@ -21,8 +21,8 @@
 #include "filesystem.h"  // for path, filesystem_error, remove
 
 
-SaveJob::SaveJob(Control* control, std::function<void(bool)> callback):
-        BlockingJob(control, _("Save")), callback(std::move(callback)) {}
+SaveJob::SaveJob(Control* control, std::function<void(bool)> callback, fs::path saveAsTarget):
+        BlockingJob(control, _("Save")), saveAsTarget(std::move(saveAsTarget)), callback(std::move(callback)) {}
 
 SaveJob::~SaveJob() = default;
 
@@ -79,9 +79,10 @@ void SaveJob::updatePreview(Control* control) {
         // We thus print the PDF background by hand.
         if (page->getBackgroundType().isPdfPage()) {
             auto pgNo = page->getPdfPageNr();
-            XojPdfPageSPtr popplerPage = doc->getPdfPage(pgNo);
-            if (popplerPage) {
-                popplerPage->render(cr);
+            if (pgNo < doc->getPdfPageCount()) {
+                if (auto popplerPage = doc->getPdfPage(pgNo)) {
+                    popplerPage->render(cr);
+                }
             }
             flags.showPDF = xoj::view::HIDE_PDF_BACKGROUND;  // Already printed (if any)
         } else {
@@ -105,14 +106,13 @@ auto SaveJob::save() -> bool {
     SaveHandler h;
 
     doc->lock_shared();
-    fs::path target = doc->getFilepath();
+    fs::path target = saveAsTarget.empty() ? doc->getFilepath() : saveAsTarget;
     Util::safeReplaceExtension(target, "xopp");
 
     h.prepareSave(doc, target);
-    doc->unlock_shared();
-
     // The package writer atomically replaces its destination at commit time.
-    auto const createBackup = doc->shouldCreateBackupOnSave() && !h.writesPackage();
+    auto const createBackup = saveAsTarget.empty() && doc->shouldCreateBackupOnSave() && !h.writesPackage();
+    doc->unlock_shared();
 
     if (createBackup) {
         try {
@@ -131,26 +131,27 @@ auto SaveJob::save() -> bool {
 
     h.saveTo(target, this->control);
 
-    doc->lock();
-    h.updateDocumentInfo(doc);
-    doc->setFilepath(target);
-    doc->unlock();
-
     if (!h.getErrorMessage().empty()) {
         this->lastError = FS(_F("Save file error: {1}") % h.getErrorMessage());
         if (!control->getWindow()) {
             g_error("%s", this->lastError.c_str());
         }
         return false;
-    } else if (createBackup) {
+    }
+
+    doc->lock();
+    h.updateDocumentInfo(doc);
+    doc->setFilepath(target);
+    doc->setCreateBackupOnSave(true);
+    doc->unlock();
+
+    if (createBackup) {
         try {
             // If a backup was created it can be removed now since no error occured during the save
             fs::remove(fs::path{target} += "~");
         } catch (const fs::filesystem_error& fe) {
             g_warning("Could not delete backup! Failed with %s", fe.what());
         }
-    } else {
-        doc->setCreateBackupOnSave(true);
     }
 
     return true;

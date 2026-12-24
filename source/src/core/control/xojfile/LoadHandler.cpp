@@ -374,7 +374,7 @@ void LoadHandler::parseBgPixmap() {
             fileToLoad += filepath;
         } else {
             if (filepath.is_relative()) {
-                fileToLoad = xournalFilepath.remove_filename() / filepath;
+                fileToLoad = xournalFilepath.parent_path() / filepath;
             } else {
                 fileToLoad = filepath;
             }
@@ -465,7 +465,7 @@ void LoadHandler::parseBgPdf() {
             // "absolute" just means path. For backward compatibility, it is hard to change the word.
             if (pdfFilename.is_relative()) {
                 this->doc->setPathStorageMode(Util::PathStorageMode::AS_RELATIVE_PATH);
-                pdfFilename = xournalFilepath.remove_filename() / pdfFilename;
+                pdfFilename = xournalFilepath.parent_path() / pdfFilename;
             } else {
                 this->doc->setPathStorageMode(Util::PathStorageMode::AS_ABSOLUTE_PATH);
             }
@@ -554,7 +554,7 @@ void LoadHandler::parseAudioReference(AudioElement* element) {
         if (isGzFile) {
             element->setAudioFilename(std::move(path), true);
         } else if (auto tempFile = getTempFileForPath(path); !tempFile.empty()) {
-            element->setAudioFilename(std::move(tempFile));
+            element->setAudioFilename(std::move(tempFile), /*externalLink=*/false);
         }
     }
 }

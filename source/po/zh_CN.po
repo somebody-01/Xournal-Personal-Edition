@@ -565,6 +565,10 @@ msgstr "保存图像 #2 时出错"
 msgid "PDF Export"
 msgstr "输出为PDF"
 
+#: ../src/core/control/xojfile/SaveHandler.cpp
+msgid "The PDF background for notebook page {1} is missing. Select a complete PDF before saving."
+msgstr "笔记第 {1} 页缺少 PDF 背景。请先选择包含所需页面的完整 PDF，再保存笔记。"
+
 #: ../src/core/control/jobs/SaveJob.cpp:123
 msgid "Save file error, can't backup: {1}"
 msgstr "保存文件出错，不能备份：{1}"

@@ -4,17 +4,27 @@
 
 Personal Edition is a standalone Windows app based on [Xournal++](https://github.com/xournalpp/xournalpp). Import an editable PDF from Goodnotes to edit text, move images and erase handwriting. A single shortcut can switch pens and colors together.
 
-**[Download the Windows x64 installer · v1.0.6](https://github.com/somebody-01/Xournal-Personal-Edition/releases/download/v1.0.6/Xournal-Personal-Edition-v1.0.6-Setup-x64.exe)** · [Full offline package and SHA-256 checksums](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.6) · [Changelog](CHANGELOG.md#english)
+**[Download the Windows x64 installer · v1.0.7](https://github.com/somebody-01/Xournal-Personal-Edition/releases/download/v1.0.7/Xournal-Personal-Edition-v1.0.7-Setup-x64.exe)** · [Full offline package and SHA-256 checksums](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.7) · [Changelog](CHANGELOG.md#english)
 
-## v1.0.6 fixes scrollbar flicker when writing with a tablet pen
+## v1.0.7 saves the PDF and your annotations in one `.xopp` file
 
-The horizontal and vertical scrollbars no longer expand and shrink every time you lift or lower the pen tip or eraser. You can still move the pointer over a scrollbar to expand and drag it. In split view, you can keep scrolling with your tablet dial without changing any scrollbar settings.
+Press `Ctrl+O` to open a PDF, choose **File → Annotate PDF** or drag a single local PDF into the window. Add your notes, then press `Ctrl+S` or choose **Save As** to create an `.xopp` notebook. Once the save finishes, you can move, rename or delete the original PDF and still see the pages and annotations when you reopen the notebook. Full-page image backgrounds are embedded too. Autosave includes these backgrounds in recovery files.
+
+If automatic loading of matching notebooks is enabled, opening or dropping a PDF may show the previously saved pages and annotations. Choose **File → Annotate PDF** to open the current PDF directly.
+
+**To update an older notebook**, first back up the notebook and any PDF it uses, including a matching `.xopp.bg.pdf` attachment.
+
+1. Open the notebook and check the pages. If the PDF is missing, locate the original or a backup and choose **Select another PDF** to relink it. Annotations alone cannot restore missing pages.
+2. When the pages display correctly, save again or use **Save As** to create a new `.xopp`. Upgrading the app alone leaves older notebooks untouched.
+3. Close the notebook, temporarily move the original PDF or attachment and reopen the newly saved `.xopp` to check the pages and annotations. Other notebooks may still need these files, so avoid deleting them in bulk.
+
+Legacy `.xoj` export works as before. Back up externally linked recordings separately.
 
 ## Selection, text and saving
 
 - **Drag an entire object after selecting part of it.** Draw a selection rectangle across a stroke or over part of a text box or image, then drag the selection. Lasso selection works as before.
 - **Format text.** Click **Aa** beside the `T` tool or press `Ctrl+Shift+F` to choose the font, size and text color. The style applies to the whole text box. Custom layouts with a font button keep that button.
-- **Close without saving.** In Simplified Chinese, choose **不保存** to leave the last saved version intact or **取消** to keep editing. Autosave embeds attached PDFs in the recovery file. Older notes may still rely on a separate `.xopp.bg.pdf` file, so avoid deleting these files in bulk.
+- **Close without saving.** In Simplified Chinese, choose **不保存** to leave the last saved version intact or **取消** to keep editing.
 
 If both editions are installed, double-clicking a notebook may still open the official edition. Launch **Xournal++ Personal** and press `Ctrl+O` to open it. Starting with v1.0.5, the title bar identifies the edition and version.
 
@@ -39,6 +49,7 @@ The import summary counts the pen strokes, highlights, images and text boxes it 
 
 - **Fine-tune widths.** Choose the pen, highlighter or eraser. Right-click a width button on the toolbar or hold `Ctrl` and click it. Drag the slider or type a value from 0.05 to 20 mm, check the preview and save. Each tool remembers five widths independently.
 - **Switch tools, colors and widths together.** Set up a tool, then choose **Edit → Manage Shortcut Actions…** and click **新建动作…** (New action). Assign a key combination or select a saved action and click **放到右侧工具栏** (Pin to the right toolbar). I use this to switch to a red pen when marking up a page.
+- **Keep scrollbars steady while writing.** The scrollbars no longer expand and shrink as you lift or lower the pen tip or eraser. Move the pointer over a scrollbar to expand and drag it.
 - **Scroll with a tablet dial in split view.** Enable scrolling inactive windows on hover in Windows mouse settings. After scrolling in WPS, hover your pen over the page in Xournal++ and turn the dial. You can scroll your notes without clicking the page first.
 
 ## Default shortcuts
@@ -58,8 +69,8 @@ The medium pen on the toolbar is 0.73 mm. The red pen shortcut stores its own 0.
 
 Each time the main window opens, Personal Edition checks GitHub for a new stable release in the background. It asks before opening the download link in your browser. Nothing is installed automatically. You can also choose **Help → 检查更新** (Check for updates) to open the [releases page](https://github.com/somebody-01/Xournal-Personal-Edition/releases). Command-line exports run without update prompts.
 
-**To upgrade from v1.0.5**, save your notes, close Personal Edition and run the v1.0.6 installer. On the **确认原地升级** (Confirm in-place upgrade) page, check the installation folder and who the app is installed for, then click **确认升级** (Confirm upgrade). Setup keeps your notebooks, settings and plugins. Your desktop and Start menu shortcuts stay in place.
+**To upgrade from v1.0.6**, save your notes, close Personal Edition and run the v1.0.7 installer. On the **确认原地升级** (Confirm in-place upgrade) page, check the installation folder and who the app is installed for, then click **确认升级** (Confirm upgrade). Setup keeps your notebooks, settings and plugins. Your desktop and Start menu shortcuts stay in place.
 
-Only copies of Personal Edition v1.0.5 installed with the setup wizard support this upgrade. For older versions, uninstall Personal Edition before installing the new version. You can keep the official edition.
+Only copies of Personal Edition v1.0.6 installed with the setup wizard support this upgrade. For older versions, uninstall Personal Edition before installing the new version. You can keep the official edition.
 
 To uninstall, save your notes and close Personal Edition. Remove **Xournal++ Personal** under **Windows Settings → Apps → Installed apps**. Your notebooks and personal settings stay in place.
