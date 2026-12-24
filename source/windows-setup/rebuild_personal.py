@@ -1,4 +1,4 @@
-"""Offline rebuild using the v1.0.5 or v1.0.4 runtime. Requires mingw-w64-x86_64-jsoncpp."""
+"""Offline rebuild using the v1.0.6, v1.0.5 or v1.0.4 runtime. Requires mingw-w64-x86_64-jsoncpp."""
 from pathlib import Path
 import os, sys, subprocess, argparse, hashlib
 def main():
@@ -22,8 +22,9 @@ def main():
         if hashlib.file_digest(stream, 'sha256').hexdigest() not in {
             '6d20c72cc5e4c3b7ac811f76f4ea2969462efa2ba28ef8a2d8fe860a54e9486b',
             'bbf08f0f837fb6d6209835e5aa72eea960f4bca8b6a23d76fafd010551125fb1',
+            'e2ff4e4bc2fb5087e518f9895796083d78fb7428e0f2d576e88ac8d94dc9d0c1',
         }:
-            raise ValueError('Use the v1.0.5 or v1.0.4 Personal installer for the runtime.')
+            raise ValueError('Use the v1.0.6, v1.0.5 or v1.0.4 Personal installer for the runtime.')
     root.mkdir(parents=True,exist_ok=False)
     env=os.environ.copy()
     env['PATH']=os.pathsep.join([str(mingw/'bin'),str(mingw.parent/'usr/bin'),str(Path(env['WINDIR'])/'System32'),env['WINDIR']])
