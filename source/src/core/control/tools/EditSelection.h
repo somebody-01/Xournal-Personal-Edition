@@ -22,6 +22,7 @@
 #include <cairo.h>  // for cairo_t, cairo_matrix_t
 
 #include "control/ToolEnums.h"               // for ToolSize
+#include "model/Document.h"
 #include "model/Element.h"                   // for Element, Element::Index
 #include "model/ElementContainer.h"          // for ElementContainer
 #include "model/ElementInsertionPosition.h"  // for InsertionOrder
@@ -368,6 +369,7 @@ private:
     static bool handleEdgePan(EditSelection* self);
 
 private:  // DATA
+    Document::LayerEdit layerEdit;
     /**
      * The position (and rotation) relative to the current view
      */

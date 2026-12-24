@@ -2,6 +2,7 @@
 
 #include <algorithm>  // for max, min, minmax
 #include <memory>     // for __shared_ptr_access
+#include <mutex>
 
 #include <cairo.h>           // for cairo_fill, cairo_...
 #include <gdk/gdkkeysyms.h>  // for GDK_KEY_Control_L
@@ -19,6 +20,7 @@
 #include "view/overlays/VerticalToolView.h"
 
 VerticalToolHandler::VerticalToolHandler(const PageRef& page, Control* control, double y, bool initiallyReverse):
+        layerEdit(*control->getDocument()),
         page(page),
         layer(this->page->getSelectedLayer()),
         control(control),
@@ -35,22 +37,36 @@ VerticalToolHandler::VerticalToolHandler(const PageRef& page, Control* control, 
 
 VerticalToolHandler::~VerticalToolHandler() = default;
 
+void VerticalToolHandler::restoreElements() {
+    // Each saved index is relative to the layer at the time of that removal.
+    for (auto it = elements.rbegin(); it != elements.rend(); ++it) {
+        layer->insertElement(std::move(it->e), it->pos);
+    }
+    elements.clear();
+}
+
+void VerticalToolHandler::cancel() {
+    {
+        std::lock_guard lock(*control->getDocument());
+        restoreElements();
+    }
+    if (!ownedElementsOriginalBoundingBox.empty()) {
+        page->fireRangeChanged(ownedElementsOriginalBoundingBox);
+    }
+}
+
 void VerticalToolHandler::adoptElements(const Side side) {
     this->spacingSide = side;
 
     auto* doc = this->control->getDocument();
     doc->lock();
-    // Return current elements back to page
-    for (auto&& e: this->elements) {
-        this->layer->addElement(std::move(e));
-    }
-    this->elements.clear();
+    restoreElements();
 
     // Add new elements based on position
     for (const Element* e: this->layer->getElementsView().clone()) {
         if ((side == Side::Below && e->getY() >= this->startY) ||
             (side == Side::Above && e->getY() + e->getElementHeight() <= this->startY)) {
-            this->elements.push_back(this->layer->removeElement(e).e);
+            this->elements.push_back(this->layer->removeElement(e));
         }
     }
     doc->unlock();
@@ -92,20 +108,20 @@ bool VerticalToolHandler::onKeyReleaseEvent(const KeyEvent& event) {
 
 auto VerticalToolHandler::refElements() const -> std::vector<Element*> {
     auto result = std::vector<Element*>(this->elements.size());
-    std::transform(this->elements.begin(), this->elements.end(), result.begin(), [](auto const& e) { return e.get(); });
+    std::transform(elements.begin(), elements.end(), result.begin(), [](const auto& item) { return item.e.get(); });
     return result;
 }
 
 void VerticalToolHandler::forEachElement(std::function<void(const Element*)> f) const {
-    for (auto const& e: this->elements) {
-        f(e.get());
+    for (const auto& item: elements) {
+        f(item.e.get());
     }
 }
 
 auto VerticalToolHandler::computeElementsBoundingBox() const -> Range {
     Range rg;
-    for (auto const& e: this->elements) {
-        rg = rg.unite(Range(e->boundingRect()));
+    for (const auto& item: elements) {
+        rg = rg.unite(Range(item.e->boundingRect()));
     }
     return rg;
 }
@@ -120,14 +136,20 @@ auto VerticalToolHandler::finalize() -> std::unique_ptr<MoveUndoAction> {
     }
 
     const double dY = this->endY - this->startY;
+    if (dY == 0) {
+        cancel();
+        return nullptr;
+    }
     auto undo = std::make_unique<MoveUndoAction>(this->layer, this->page, this->refElements(), 0, dY, this->layer,
                                                  this->page);
 
-    for (auto&& e: this->elements) {
-        e->move(0, dY);
-        this->layer->addElement(std::move(e));
+    {
+        std::lock_guard lock(*control->getDocument());
+        for (const auto& item: elements) {
+            item.e->move(0, dY);
+        }
+        restoreElements();
     }
-    this->elements.clear();
 
     this->ownedElementsOriginalBoundingBox.translate(0, dY);
     page->fireRangeChanged(this->ownedElementsOriginalBoundingBox);

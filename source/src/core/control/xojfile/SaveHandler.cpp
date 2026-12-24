@@ -64,8 +64,8 @@ void SaveHandler::prepareSave(const Document* doc, const fs::path& target) {
 
     if (allowPackage) {
         // Keep temporary files alive even if the document closes before zip_close.
-        audioSources = doc->getAudioAttachments();
-        for (const auto& attachment: audioSources) {
+        for (const auto& attachment: doc->getAudioAttachments()) {
+            audioSources.emplace(*attachment.source, attachment);
             if (attachment.standalone) {
                 registerAudio(*attachment.source);
             }
@@ -419,15 +419,13 @@ void SaveHandler::saveTo(const fs::path& filepath, ProgressListener* listener) {
                 package.addPreview(packagePreview.get());
             }
             for (const auto& [path, name]: packageAudio) {
-                package.addFile(name, path);
-            }
-            // libzip takes the current file size at addFile. Reject a truncated
-            // backing file before commit can replace the previous journal.
-            for (const auto& audio: audioSources) {
-                if (packageAudio.contains(*audio.source) && fs::file_size(*audio.source) != audio.originalSize) {
-                    errorMessage = _("An embedded recording changed size. The notebook has not been replaced.");
+                const auto it = audioSources.find(path);
+                if (it == audioSources.end()) {
+                    errorMessage = _("An embedded recording changed. The notebook has not been replaced.");
                     return;
                 }
+                const auto& audio = it->second;
+                package.addRecording(name, *audio.source, audio.originalSize, audio.originalCrc);
             }
             for (const auto& info: backgroundImages) {
                 if (info.newPath) {

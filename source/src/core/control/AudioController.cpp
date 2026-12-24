@@ -28,12 +28,17 @@ AudioController::AudioController(Settings* settings, Control* control):
         audioRecorder(std::make_unique<AudioRecorder>(*settings)),
         audioPlayer(std::make_unique<AudioPlayer>(*control, *settings)) {}
 
-AudioController::~AudioController() = default;
+AudioController::~AudioController() {
+    if (recordingWatch) {
+        g_source_remove(recordingWatch);
+    }
+}
 
 
 auto AudioController::startRecording() -> bool {
-    if (!this->isRecording()) {
-        if (getAudioFolder().empty()) {
+    if (audioFilename.empty() && !this->isRecording()) {
+        const auto folder = getAudioFolder();
+        if (folder.empty()) {
             return false;
         }
 
@@ -45,33 +50,51 @@ auto AudioController::startRecording() -> bool {
         // This prints the date and time in ISO format.
         snprintf(buffer.data(), buffer.size(), "%04d-%02d-%02d_%02d-%02d-%02d", t->tm_year + 1900, t->tm_mon + 1,
                  t->tm_mday, t->tm_hour, t->tm_min, t->tm_sec);
-        string data(buffer.data());
-        data += ".ogg";
-
-        audioFilename = data;
+        auto path = folder / (string(buffer.data()) + ".ogg");
 
         g_message("Start recording");
 
-        bool isRecording = this->audioRecorder->start(getAudioFolder() / data);
-
-        if (!isRecording) {
-            audioFilename = "";
+        if (!this->audioRecorder->start(path)) {
             this->timestamp = 0;
+            return false;
         }
-
-        return isRecording;
+        audioFilename = path.filename();
+        // A failed writer stops accepting input immediately. Close the stream
+        // and report it on the GTK thread, even if the user has not pressed Stop.
+        recordingWatch = g_timeout_add(200, [](gpointer data) -> gboolean {
+            auto& self = *static_cast<AudioController*>(data);
+            if (!self.audioRecorder->hasWriteError()) {
+                return G_SOURCE_CONTINUE;
+            }
+            self.recordingWatch = 0;
+            self.stopRecording();
+            return G_SOURCE_REMOVE;
+        }, this);
+        return true;
     }
     return false;
 }
 
 auto AudioController::stopRecording() -> bool {
-    if (this->audioRecorder->isRecording()) {
-        audioFilename = "";
-        this->timestamp = 0;
-
-        g_message("Stop recording");
-
-        this->audioRecorder->stop();
+    if (recordingWatch) {
+        g_source_remove(recordingWatch);
+        recordingWatch = 0;
+    }
+    if (audioFilename.empty()) {
+        return true;
+    }
+    const auto name = audioFilename.u8string();
+    audioFilename.clear();
+    this->timestamp = 0;
+    g_message("Stop recording");
+    if (!this->audioRecorder->stop()) {
+        if (auto* db = control.getActionDatabase()) {
+            db->setActionState(Action::AUDIO_RECORD, false);
+        }
+        XojMsgBox::showErrorToUser(control.getGtkWindow(),
+                                   FS(_F("Could not finish saving recording \"{1}\". The file may be incomplete. "
+                                         "Check free space and folder permissions.") % name));
+        return false;
     }
     return true;
 }
@@ -89,6 +112,9 @@ auto AudioController::startPlayback(fs::path const& file, unsigned int timestamp
         actionDB->enableAction(Action::AUDIO_STOP_PLAYBACK, true);
         actionDB->enableAction(Action::AUDIO_SEEK_FORWARDS, true);
         actionDB->enableAction(Action::AUDIO_SEEK_BACKWARDS, true);
+    } else {
+        XojMsgBox::showErrorToUser(control.getGtkWindow(),
+                                   _("Could not play this recording. Check the audio file and output device."));
     }
     return status;
 }
@@ -106,7 +132,11 @@ void AudioController::seekBackwards() { this->audioPlayer->seek(-1 * as_signed(t
 void AudioController::continuePlayback() {
     this->control.getActionDatabase()->setActionState(Action::AUDIO_PAUSE_PLAYBACK, false);
 
-    this->audioPlayer->play();
+    if (!this->audioPlayer->play()) {
+        this->audioPlayer->stop();
+        XojMsgBox::showErrorToUser(control.getGtkWindow(),
+                                   _("Could not play this recording. Check the audio file and output device."));
+    }
 }
 
 void AudioController::stopPlayback() { this->audioPlayer->stop(); }
@@ -115,8 +145,8 @@ auto AudioController::getAudioFilename() const -> fs::path const& { return this-
 
 auto AudioController::getAudioFolder() const -> fs::path {
     auto const& af = this->settings.getAudioFolder();
-
-    if (!fs::is_directory(af)) {
+    std::error_code error;
+    if (!fs::is_directory(af, error)) {
         string msg = _("Audio folder not set or invalid! Recording won't work!\nPlease set the "
                        "recording folder under \"Preferences > Audio recording\"");
         XojMsgBox::showErrorToUser(this->control.getGtkWindow(), msg);

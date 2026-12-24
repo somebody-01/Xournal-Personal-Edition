@@ -19,7 +19,17 @@ using namespace xoj;
 
 constexpr auto sample_buffer_size = size_t{16384U};
 
+// Keep fractional samples per millisecond until after the multiplication.
+// At 44.1 kHz, rounding first would start playback over 8 seconds early per hour.
+static constexpr sf_count_t frameAt(int rate, unsigned int milliseconds) {
+    return static_cast<sf_count_t>(rate) * milliseconds / 1000;
+}
+
+static_assert(frameAt(44100, 3600000) == 44100LL * 3600);
+static_assert(frameAt(48000, 125) == 6000);
+
 auto VorbisProducer::start(fs::path const& file, unsigned int timestamp) -> bool {
+    readError = false;
     SF_INFO sfInfo{};
     auto sfFile = audio::make_snd_file(file, SFM_READ, &sfInfo);
     if (!sfFile) {
@@ -28,7 +38,7 @@ auto VorbisProducer::start(fs::path const& file, unsigned int timestamp) -> bool
         return false;
     }
 
-    sf_count_t seekPosition = sfInfo.samplerate / 1000 * sf_count_t(timestamp);
+    const auto seekPosition = frameAt(sfInfo.samplerate, timestamp);
 
     if (seekPosition < sfInfo.frames) {
         sf_seek(sfFile.get(), seekPosition, SEEK_SET);
@@ -39,27 +49,21 @@ auto VorbisProducer::start(fs::path const& file, unsigned int timestamp) -> bool
     this->audioQueue.setAudioAttributes(sfInfo.samplerate, static_cast<unsigned int>(sfInfo.channels));
 
     this->producerThread = std::thread([this, sfInfo, sfFile = std::move(sfFile)] {
-        sf_count_t numFrames{1};
         size_t const bufferSize{size_t(1024U) * size_t(sfInfo.channels)};
         std::vector<float> sampleBuffer(bufferSize);
-        auto lock = audioQueue.acquire_lock();
-
-        while (!this->stopProducer && numFrames > 0 && !this->audioQueue.hasStreamEnded()) {
-            sampleBuffer.resize(bufferSize);
-            numFrames = sf_readf_float(sfFile.get(), sampleBuffer.data(), 1024);
-            sampleBuffer.resize(size_t(numFrames * sfInfo.channels));
-
-            while (this->audioQueue.size() >= sample_buffer_size && !this->audioQueue.hasStreamEnded() &&
-                   !this->stopProducer) {
-                audioQueue.waitForConsumer(lock);
+        while (audioQueue.waitForConsumer(sample_buffer_size)) {
+            if (auto tmpSeekSeconds = this->seekSeconds.exchange(0); tmpSeekSeconds != 0) {
+                sf_seek(sfFile.get(), static_cast<sf_count_t>(tmpSeekSeconds) * sfInfo.samplerate, SEEK_CUR);
             }
-
-            if (auto tmpSeekSeconds = this->seekSeconds.load(); tmpSeekSeconds != 0) {
-                sf_seek(sfFile.get(), tmpSeekSeconds * sfInfo.samplerate, SEEK_CUR);
-                this->seekSeconds -= tmpSeekSeconds;
+            const auto numFrames = sf_readf_float(sfFile.get(), sampleBuffer.data(), 1024);
+            if (numFrames < 0 || sf_error(sfFile.get()) != SF_ERR_NO_ERROR) {
+                readError = true;
+                break;
             }
-
-            this->audioQueue.emplace(begin(sampleBuffer), end(sampleBuffer));
+            if (numFrames == 0) {
+                break;
+            }
+            this->audioQueue.emplace(sampleBuffer.data(), sampleBuffer.data() + numFrames * sfInfo.channels);
         }
         this->audioQueue.signalEndOfStream();
     });
@@ -67,10 +71,10 @@ auto VorbisProducer::start(fs::path const& file, unsigned int timestamp) -> bool
 }
 
 void VorbisProducer::abort() {
-    this->stopProducer = true;
-    // Wait for producer to finish
+    // A paused output device will never free space for a blocked reader.
+    this->audioQueue.signalEndOfStream();
     stop();
-    this->stopProducer = false;
+    this->seekSeconds = 0;
 }
 
 void VorbisProducer::stop() {

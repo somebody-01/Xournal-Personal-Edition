@@ -18,6 +18,7 @@
 #include <string>    // for string
 #include <vector>    // for vector
 
+#include <gio/gio.h>  // for GFileIOStream
 #include <glib.h>     // for gchar, GError, gsize, GMarkupPars...
 #include <zip.h>      // for zip_file_t, zip_t
 #include <zipconf.h>  // for zip_int64_t, zip_uint64_t
@@ -59,6 +60,9 @@ public:
 
 public:
     std::unique_ptr<Document> loadDocument(fs::path const& filepath);
+
+    // The caller owns the output stream. The last holder of the path removes the file.
+    static std::shared_ptr<const fs::path> createTemporaryRecording(GFileIOStream** stream, GError** error);
 
     std::string getLastError();
     bool isAttachedPdfMissing() const;
@@ -117,7 +121,7 @@ private:
      * nullopt if there is no such file.
      */
     std::unique_ptr<std::string> readZipAttachment(fs::path const& filename);
-    std::shared_ptr<const fs::path> extractAttachment(const fs::path& member, const char* temporaryName);
+    std::shared_ptr<const fs::path> extractAttachment(const char* member, bool recording);
 
 private:
     std::string lastError;

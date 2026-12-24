@@ -72,6 +72,8 @@ UndoRedoHandler::UndoRedoHandler(Control* control): control(control) {}
 UndoRedoHandler::~UndoRedoHandler() { clearContents(); }
 
 void UndoRedoHandler::clearContents() {
+    ++documentGeneration;
+    autosavedRevision.store(++editRevision);
 #ifdef UNDO_TRACE
     for (auto const& undoAction: this->undoList) {
         g_message("clearContents()::Delete UndoAction: %p / %s", undoAction.get(), undoAction->getClassName().c_str());
@@ -82,7 +84,6 @@ void UndoRedoHandler::clearContents() {
     clearRedo();
 
     this->savedUndo = nullptr;
-    this->autosavedUndo = nullptr;
 
     printContents();
 }
@@ -109,6 +110,7 @@ void UndoRedoHandler::undo() {
     this->undoList.pop_back();
 
     bool undoResult = undoAction.undo(this->control);
+    ++editRevision;
 
     if (!undoResult) {
         string msg = FS(_F("Could not undo \"{1}\"\n"
@@ -135,6 +137,7 @@ void UndoRedoHandler::redo() {
     this->redoList.pop_back();
 
     bool redoResult = redoAction.redo(this->control);
+    ++editRevision;
 
     if (!redoResult) {
         string msg = FS(_F("Could not redo \"{1}\"\n"
@@ -161,6 +164,7 @@ void UndoRedoHandler::addUndoAction(UndoActionPtr action) {
     }
 
     this->undoList.emplace_back(std::move(action));
+    ++editRevision;
     clearRedo();
     fireUpdateUndoRedoButtons(this->undoList.back()->getPages());
 
@@ -213,15 +217,15 @@ auto UndoRedoHandler::isChanged() -> bool {
     return this->savedUndo != this->undoList.back().get();
 }
 
-auto UndoRedoHandler::isChangedAutosave() -> bool {
-    if (this->undoList.empty()) {
-        return this->autosavedUndo;
-    }
-    return this->autosavedUndo != this->undoList.back().get();
+auto UndoRedoHandler::isChangedAutosave() const -> bool {
+    return autosavedRevision.load() != editRevision.load();
 }
 
-void UndoRedoHandler::documentAutosaved() {
-    this->autosavedUndo = this->undoList.empty() ? nullptr : this->undoList.back().get();
+void UndoRedoHandler::documentAutosaved(std::uint64_t revision) {
+    auto previous = autosavedRevision.load();
+    if (previous < revision) {
+        autosavedRevision.compare_exchange_strong(previous, revision);
+    }
 }
 
 void UndoRedoHandler::documentSaved() {

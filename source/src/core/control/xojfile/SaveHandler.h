@@ -62,7 +62,7 @@ public:
 private:
     std::shared_ptr<const XojPdfDocument> pdfSnapshot;
     bool packageImages = false;
-    std::vector<Document::AudioAttachment> audioSources;
+    std::map<fs::path, Document::AudioAttachment> audioSources;
     void registerAudio(const fs::path& source);
 
 protected:

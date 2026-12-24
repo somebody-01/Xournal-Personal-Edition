@@ -83,23 +83,22 @@ auto ImageHandler::createImageFromFile(const fs::path& p) -> std::unique_ptr<Ima
 }
 
 bool ImageHandler::addImageToDocument(std::unique_ptr<Image> img, PageRef page, Control* control, bool addUndoAction) {
-    Layer* layer = page->getSelectedLayer();
-
-    if (addUndoAction) {
-        control->getUndoRedoHandler()->addUndoAction(std::make_unique<InsertUndoAction>(page, layer, img.get()));
-    }
-
     XournalView* xournal = control->getWindow()->getXournal();
     auto pageNr = xournal->getCurrentPage();
     auto* view = xournal->getViewFor(pageNr);
 
-    if (view->getPage() != page) {
+    if (!view || !page || view->getPage() != page) {
         g_warning("Active page changed while you selected the image. Aborting.");
         return false;
     }
 
+    Layer* layer = page->getSelectedLayer();
+    auto* inserted = img.get();
     auto sel = SelectionFactory::createFromFloatingElement(control, page, layer, view, std::move(img));
-    control->getWindow()->getXournal()->setSelection(sel.release());
+    if (addUndoAction) {
+        control->getUndoRedoHandler()->addUndoAction(std::make_unique<InsertUndoAction>(page, layer, inserted));
+    }
+    xournal->setSelection(sel.release());
     return true;
 }
 

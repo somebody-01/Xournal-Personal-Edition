@@ -151,7 +151,6 @@ struct ActionProperties<Action::REDO> {
 #endif
     static bool initiallyEnabled(Control* ctrl) { return ctrl->undoRedo->canRedo(); }
     static void callback(GSimpleAction*, GVariant*, Control* ctrl) {
-        ctrl->clearSelectionEndText();
         UndoRedoController::redo(ctrl);
     }
 };
@@ -829,7 +828,9 @@ struct ActionProperties<Action::AUDIO_RECORD> {
             success = ctrl->getAudioController()->stopRecording();
         }
 
-        if (success) {
+        // A final write error is reported by stopRecording. The input
+        // stream is already closed, so the recording toggle must stay off.
+        if (success || !enabled) {
             g_simple_action_set_state(ga, p);
         } else {
             g_simple_action_set_state(ga, g_variant_new_boolean(!enabled));

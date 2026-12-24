@@ -44,9 +44,11 @@ public:
     std::vector<DeviceInfo> getOutputDevices();
 
     Settings& getSettings();
-    void disableAudioPlaybackButtons();
 
 private:
+    void disableAudioPlaybackButtons();
+    void cancelPlaybackWatch();
+    unsigned int playbackWatch = 0;
     Control& control;
     Settings& settings;
 

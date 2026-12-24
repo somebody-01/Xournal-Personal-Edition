@@ -32,8 +32,9 @@ public:
     auto operator=(AudioRecorder&&) -> AudioRecorder& = delete;
     ~AudioRecorder();
 
-    bool start(fs::path const& file);
-    void stop();
+    bool start(fs::path& file);
+    bool stop();
+    bool hasWriteError() const;
     [[nodiscard]] bool isRecording() const;
     std::vector<DeviceInfo> getInputDevices() const;
 

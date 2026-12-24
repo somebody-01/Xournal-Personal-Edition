@@ -106,6 +106,11 @@ auto SaveJob::save() -> bool {
     SaveHandler h;
 
     doc->lock_shared();
+    if (doc->hasPendingLayerEdit()) {
+        doc->unlock_shared();
+        this->lastError = _("Please finish the current edit before saving.");
+        return false;
+    }
     fs::path target = saveAsTarget.empty() ? doc->getFilepath() : saveAsTarget;
     Util::safeReplaceExtension(target, "xopp");
 

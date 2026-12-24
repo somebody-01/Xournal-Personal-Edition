@@ -1,5 +1,12 @@
 #include "AutosaveJob.h"
 
+#include <exception>
+#include <memory>
+#include <shared_mutex>
+#include <stdexcept>
+#include <system_error>
+#include <utility>
+
 #include <glib.h>  // for g_message, g_warning
 
 #include "control/Control.h"              // for Control
@@ -13,25 +20,75 @@
 
 #include "filesystem.h"  // for path
 
-AutosaveJob::AutosaveJob(Control* control): control(control) {}
+#ifdef _WIN32
+// Include after the application headers: Windows defines DELETE as a macro.
+#include <windows.h>
+#endif
+
+namespace {
+// Stage next to the recovery file for a single rename on the same volume.
+// A write/rename failure must not remove the previous complete recovery file.
+struct StagedAutosave {
+    explicit StagedAutosave(const fs::path& target) {
+        std::unique_ptr<char, decltype(&g_free)> id(g_uuid_string_random(), &g_free);
+        path = target.parent_path() / (std::string(".xopp-autosave-") + id.get());
+    }
+
+    ~StagedAutosave() {
+        std::error_code ignored;
+        fs::remove(path, ignored);
+    }
+
+    void publish(const fs::path& target) const {
+#ifdef _WIN32
+        if (!MoveFileExW(path.c_str(), target.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+            throw fs::filesystem_error("MoveFileExW", path, target,
+                                       std::error_code(static_cast<int>(GetLastError()), std::system_category()));
+        }
+#else
+        fs::rename(path, target);
+#endif
+    }
+
+    fs::path path;
+};
+}  // namespace
+
+AutosaveJob::AutosaveJob(Control* control):
+        control(control), generation(control->getUndoRedoHandler()->getDocumentGeneration()) {}
 
 AutosaveJob::~AutosaveJob() = default;
 
 void AutosaveJob::afterRun() {
+    if (generation != control->getUndoRedoHandler()->getDocumentGeneration()) {
+        return;
+    }
     std::string msg = FS(_F("Error while autosaving: {1}") % this->error);
     XojMsgBox::showErrorToUser(control->getGtkWindow(), msg);
 }
 
 void AutosaveJob::run() {
+    try {
+        auto filepath = writeSnapshot(*control->getDocument(), *control->getUndoRedoHandler(), generation);
+        if (!filepath.empty()) {
+            control->setLastAutosaveFile(std::move(filepath));
+        }
+    } catch (const std::exception& e) {
+        this->error = e.what();
+        callAfterRun();
+    }
+}
+
+auto AutosaveJob::writeSnapshot(Document& doc, UndoRedoHandler& undo, std::uint64_t generation) -> fs::path {
     SaveHandler handler;
-
-    control->getUndoRedoHandler()->documentAutosaved();
-
-    Document* doc = control->getDocument();
-
-    doc->lock_shared();
-    auto filepath = doc->getFilepath();
-
+    std::shared_lock lock(doc);
+    const auto revision = undo.getAutosaveRevision();
+    // The user can start a selection or change notebooks after enqueue.
+    if (generation != undo.getDocumentGeneration() || !undo.isChangedAutosave() || doc.hasPendingLayerEdit()) {
+        return {};
+    }
+    const auto original = doc.getFilepath();
+    auto filepath = original;
     if (filepath.empty()) {
         filepath = Util::getAutosaveFilepath();
     } else {
@@ -39,41 +96,21 @@ void AutosaveJob::run() {
     }
     Util::clearExtensions(filepath);
     filepath += ".autosave.xopp";
+    handler.prepareAutosave(&doc, filepath);
+    lock.unlock();
 
-    handler.prepareAutosave(doc, filepath);
-    doc->unlock_shared();
-
-    g_message("%s", FS(_F("Autosaving to {1}") % filepath.string()).c_str());
-
-    fs::path tempfile = filepath;
-    tempfile += u8"~";
-    handler.saveTo(tempfile);
-
-    doc->lock();
-    handler.updateDocumentInfo(doc);
-    doc->unlock();
-
-    this->error = handler.getErrorMessage();
-    if (!this->error.empty()) {
-        callAfterRun();
-    } else {
-        try {
-            if (fs::exists(filepath)) {
-                fs::path swaptmpfile = filepath;
-                swaptmpfile += u8".swap";
-                Util::safeRenameFile(filepath, swaptmpfile);
-                Util::safeRenameFile(tempfile, filepath);
-                // All went well, we can delete the old autosave file
-                fs::remove(swaptmpfile);
-            } else {
-                Util::safeRenameFile(tempfile, filepath);
-            }
-            control->setLastAutosaveFile(filepath);
-        } catch (const fs::filesystem_error& e) {
-            auto fmtstr = _F("Could not rename autosave file from \"{1}\" to \"{2}\": {3}");
-            this->error = FS(fmtstr % tempfile.u8string() % filepath.u8string() % e.what());
-        }
+    StagedAutosave staged(filepath);
+    handler.saveTo(staged.path);
+    if (!handler.getErrorMessage().empty()) {
+        throw std::runtime_error(handler.getErrorMessage());
     }
+    lock.lock();
+    if (generation != undo.getDocumentGeneration() || doc.getFilepath() != original) {
+        return {};
+    }
+    staged.publish(filepath);
+    undo.documentAutosaved(revision);
+    return filepath;
 }
 
 auto AutosaveJob::getType() -> JobType { return JOB_TYPE_AUTOSAVE; }

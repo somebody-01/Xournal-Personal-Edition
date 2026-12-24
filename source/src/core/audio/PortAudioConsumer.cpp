@@ -88,7 +88,7 @@ auto PortAudioConsumer::startPlaying() -> bool {
         g_warning("PortAudioConsumer: Unable to open stream to device\nCaused by: %s", e.what());
         return false;
     }
-    // Start the recording
+    finished = false;
     try {
         this->outputStream->start();
     } catch (const portaudio::PaException& e) {
@@ -130,7 +130,7 @@ auto PortAudioConsumer::playCallback(const void* /*inputBuffer*/, void* outputBu
 
         // Continue playback if there is still data available
         if (this->audioQueue.hasStreamEnded() && this->audioQueue.empty()) {
-            this->audioPlayer.disableAudioPlaybackButtons();
+            finished = true;
             return paComplete;
         }
 
@@ -140,7 +140,7 @@ auto PortAudioConsumer::playCallback(const void* /*inputBuffer*/, void* outputBu
 
     // The output buffer is no longer available - Abort!
     this->audioQueue.signalEndOfStream();
-    this->audioPlayer.disableAudioPlaybackButtons();
+    finished = true;
     return paAbort;
 }
 

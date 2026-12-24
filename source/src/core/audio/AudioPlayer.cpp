@@ -1,5 +1,7 @@
 #include "AudioPlayer.h"
 
+#include <glib.h>
+
 #include "audio/AudioQueue.h"                // for AudioQueue
 #include "audio/DeviceInfo.h"                // for DeviceInfo
 #include "audio/PortAudioConsumer.h"         // for PortAudioConsumer
@@ -7,6 +9,8 @@
 #include "control/Control.h"                 // for Control
 #include "control/actions/ActionDatabase.h"  // for ActionDatabase
 #include "gui/MainWindow.h"                  // for MainWindow
+#include "util/XojMsgBox.h"
+#include "util/i18n.h"
 
 class Settings;
 
@@ -21,14 +25,14 @@ AudioPlayer::~AudioPlayer() { this->stop(); }
 
 auto AudioPlayer::start(fs::path const& file, unsigned int timestamp) -> bool {
     // Start the producer for reading the data
-    bool status = this->vorbisProducer->start(file, timestamp);
-
-    // Start playing
-    if (status) {
-        status = status && this->play();
+    if (!this->vorbisProducer->start(file, timestamp)) {
+        return false;
     }
-
-    return status;
+    if (!this->play()) {
+        stop();  // Release the producer and input file if opening the output failed.
+        return false;
+    }
+    return true;
 }
 
 auto AudioPlayer::isPlaying() -> bool { return this->portAudioConsumer->isPlaying(); }
@@ -38,7 +42,7 @@ void AudioPlayer::pause() {
         return;
     }
 
-    // Stop playing audio
+    cancelPlaybackWatch();
     this->portAudioConsumer->stopPlaying();
 }
 
@@ -47,12 +51,37 @@ auto AudioPlayer::play() -> bool {
         return false;
     }
 
-    return this->portAudioConsumer->startPlaying();
+    cancelPlaybackWatch();
+    if (!this->portAudioConsumer->startPlaying()) {
+        return false;
+    }
+    // PortAudio only signals completion. GTK actions are owned by the main
+    // loop, and each playback owns one removable watch, including on resume.
+    playbackWatch = g_timeout_add(100, [](gpointer data) -> gboolean {
+        auto& player = *static_cast<AudioPlayer*>(data);
+        const bool failed = player.vorbisProducer->hasReadError();
+        if (!player.portAudioConsumer->hasFinished() && !failed) {
+            return G_SOURCE_CONTINUE;
+        }
+        player.playbackWatch = 0;
+        player.stop();
+        if (failed && player.control.getWindow()) {
+            XojMsgBox::showErrorToUser(player.control.getGtkWindow(), _("Could not read the recording. Playback stopped."));
+        }
+        return G_SOURCE_REMOVE;
+    }, this);
+    return true;
+}
+
+void AudioPlayer::cancelPlaybackWatch() {
+    if (playbackWatch) {
+        g_source_remove(playbackWatch);
+        playbackWatch = 0;
+    }
 }
 
 void AudioPlayer::disableAudioPlaybackButtons() {
-    if (this->audioQueue->hasStreamEnded()) {
-        auto* actionDB = this->control.getActionDatabase();
+    if (auto* actionDB = this->control.getActionDatabase(); actionDB && this->audioQueue->hasStreamEnded()) {
         actionDB->enableAction(Action::AUDIO_PAUSE_PLAYBACK, false);
         actionDB->enableAction(Action::AUDIO_STOP_PLAYBACK, false);
         actionDB->enableAction(Action::AUDIO_SEEK_FORWARDS, false);
@@ -62,14 +91,11 @@ void AudioPlayer::disableAudioPlaybackButtons() {
 }
 
 void AudioPlayer::stop() {
-    disableAudioPlaybackButtons();
-    // Stop playing audio
+    cancelPlaybackWatch();
     this->portAudioConsumer->stopPlaying();
-
-    this->audioQueue->signalEndOfStream();
-
-    // Abort libsox
     this->vorbisProducer->abort();
+    // abort() signals end-of-stream even when a long file was paused.
+    disableAudioPlaybackButtons();
 
     // Reset the queue for the next playback
     this->audioQueue->reset();

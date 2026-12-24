@@ -2,6 +2,15 @@
 
 [English](#english) · [发布流程](RELEASING.md) · [Release process](RELEASING.md#english)
 
+## [v1.0.9](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.9) · 2026-12-25
+
+- Windows 安装向导支持从个人版 v1.0.0 至 v1.0.8 直接原地升级。例如，v1.0.6 用户可以跳过 v1.0.7 和 v1.0.8。先备份笔记并退出个人版，再核对版本、目录和安装范围，点击 **确认升级**。笔记、设置、插件和现有快捷方式都会保留。
+- 将带内嵌录音的笔迹、荧光笔标记或文字从一份笔记复制或剪切到另一份笔记时，录音和时间戳随选区一起粘贴。外链录音仍需单独备份。
+- 调整选区或垂直间距时，自动保存会暂缓，避免恢复文件遗漏正在移动的内容。自动保存失败时，程序会保留上次可用的恢复文件并重试。
+- 保存时核对内嵌录音的长度和 CRC-32 校验值，发现异常会停止保存，避免覆盖原笔记。兼容使用反斜杠的旧录音附件名，并在临时附件被占用时重试清理。
+- 同一秒开始的多次录音会使用不同文件名。写入失败时会显示提示。修复部分采样率下长录音定位偏早、暂停后停止播放可能卡住的问题。
+- 调整垂直间距或粘贴后重做时保留笔画顺序。复制当前页时保留选中的内容，编辑公式后也能继续正常保存。
+
 ## [v1.0.8](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.8) · 2026-12-25
 
 - 修复没有 PDF 或整页图片背景的笔记重新保存后可能丢失内嵌录音的问题。保存、另存为和自动保存都会保留原有的内嵌录音。
@@ -67,6 +76,15 @@
 ## English
 
 **Xournal++ Personal Edition · Changelog**
+
+### [v1.0.9](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.9) · 2026-12-25
+
+- The Windows installer supports direct in-place upgrades from Personal Edition v1.0.0 through v1.0.8. For example, v1.0.6 users can skip v1.0.7 and v1.0.8. Back up your notebooks and close the app, then check the versions, folder and installation scope before confirming. Setup preserves notebooks, settings, plugins and existing shortcuts.
+- When you copy or cut strokes, highlights or text between notebooks, pasting the selection also transfers its embedded recordings and timestamps. Back up externally linked recordings separately.
+- Autosave waits while items are selected or you drag with the Vertical Space tool so the recovery file includes the items you move. If autosave fails, the app keeps the last usable recovery file and retries.
+- On save, the app checks the length and CRC-32 checksum of each embedded recording. If a check fails, the original notebook stays intact. The app also recognizes older recording names with backslashes and retries cleanup when temporary attachments are in use.
+- Recordings started in the same second get distinct filenames. Write failures now show a warning. Fixed early seeking in long recordings at some sample rates and a possible hang when stopping paused playback.
+- Adjusting vertical space or redoing a paste preserves the drawing order. Duplicating a page includes selected items, and editing a formula no longer blocks subsequent saves.
 
 ### [v1.0.8](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.8) · 2026-12-25
 

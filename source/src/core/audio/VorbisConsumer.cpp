@@ -13,6 +13,7 @@
 #include <sndfile.h>  // for SF_INFO, sf_strerror, sf_writ...
 
 #include "audio/AudioQueue.h"           // for AudioQueue
+#include "audio/RecordingFile.h"
 #include "control/settings/Settings.h"  // for Settings
 #include "util/StringUtils.h"
 
@@ -20,7 +21,8 @@
 
 using namespace xoj;
 
-auto VorbisConsumer::start(fs::path const& file) -> bool {
+auto VorbisConsumer::start(fs::path& file) -> bool {
+    writeError = false;
     auto [sampleRate, channels] = this->audioQueue.getAudioAttributes();
 
     if (sampleRate == -1) {
@@ -28,37 +30,52 @@ auto VorbisConsumer::start(fs::path const& file) -> bool {
         return false;
     }
 
-    SF_INFO sfInfo;
+    SF_INFO sfInfo{};
     sfInfo.channels = channels;
     sfInfo.format = SF_FORMAT_OGG | SF_FORMAT_VORBIS;
     sfInfo.samplerate = static_cast<int>(this->settings.getAudioSampleRate());
 
-    auto sfFile = audio::make_snd_file(file.native(), SFM_WRITE, &sfInfo);
+    auto output = std::make_unique<audio::RecordingFile>(file);
+    if (output->descriptor() < 0) {
+        return false;
+    }
+    // Keep ownership of the descriptor so errors from both closes are visible.
+    audio::SNDFileGuard sfFile(sf_open_fd(output->descriptor(), SFM_WRITE, &sfInfo, SF_FALSE));
     if (!sfFile) {
         g_warning("VorbisConsumer: output file \"%s\" could not be opened\ncaused by:%s",
-                  char_cast(file.u8string().c_str()), sf_strerror(sfFile.get()));
+                  char_cast(output->filename().u8string().c_str()), sf_strerror(nullptr));
+        output->close();
+        std::error_code ignored;
+        fs::remove(output->filename(), ignored);
         return false;
     }
 
-    this->consumerThread = std::thread([this, sfFile = std::move(sfFile), channels = channels] {
-        auto lock{audioQueue.acquire_lock()};
+    file = output->filename();
+    const auto audioGain = static_cast<float>(this->settings.getAudioGain());
+    this->consumerThread = std::thread([this, output = std::move(output), sfFile = std::move(sfFile),
+                                       channels = channels, audioGain]() mutable {
         auto buffer_size{size_t(64 * channels)};
         std::vector<float> buffer;
         buffer.reserve(buffer_size);  // efficiency
-        float audioGain = static_cast<float>(this->settings.getAudioGain());
 
-        while (!(this->stopConsumer || (audioQueue.hasStreamEnded() && audioQueue.empty()))) {
-            audioQueue.waitForProducer(lock);
-            while (audioQueue.size() > buffer_size || (audioQueue.hasStreamEnded() && !audioQueue.empty())) {
-                buffer.resize(0);
-                this->audioQueue.pop(std::back_inserter(buffer), buffer_size);
-                // apply gain
-                if (audioGain != 1.0f) {
-                    std::for_each(begin(buffer), end(buffer), [audioGain](auto& val) { val *= audioGain; });
-                }
-                sf_writef_float(sfFile.get(), buffer.data(),
-                                std::min<sf_count_t>(sf_count_t(buffer.size()) / channels, 64));
+        while (audioQueue.waitForProducer(buffer_size)) {
+            buffer.clear();
+            this->audioQueue.pop(std::back_inserter(buffer), buffer_size);
+            if (audioGain != 1.0f) {
+                std::for_each(begin(buffer), end(buffer), [audioGain](auto& val) { val *= audioGain; });
             }
+            const auto frames = sf_count_t(buffer.size()) / channels;
+            if (sf_writef_float(sfFile.get(), buffer.data(), frames) != frames ||
+                sf_error(sfFile.get()) != SF_ERR_NO_ERROR) {
+                writeError = true;
+                audioQueue.signalEndOfStream();
+                break;
+            }
+        }
+        // Ogg writers may not flush the final page until sf_close.
+        const auto status = sf_close(sfFile.release());
+        if (!output->close() || status != SF_ERR_NO_ERROR) {
+            writeError = true;
         }
     });
     return true;

@@ -4,13 +4,25 @@
 
 Personal Edition is a standalone Windows app based on [Xournal++](https://github.com/xournalpp/xournalpp). Import an editable PDF from Goodnotes to edit text, move images and erase handwriting. A single shortcut can switch pens and colors together.
 
-**[Download the Windows x64 installer · v1.0.8](https://github.com/somebody-01/Xournal-Personal-Edition/releases/download/v1.0.8/Xournal-Personal-Edition-v1.0.8-Setup-x64.exe)** · [Full offline package and SHA-256 checksums](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.8) · [Changelog](CHANGELOG.md#english)
+**[Download the Windows x64 installer · v1.0.9](https://github.com/somebody-01/Xournal-Personal-Edition/releases/download/v1.0.9/Xournal-Personal-Edition-v1.0.9-Setup-x64.exe)** · [Full offline package and SHA-256 checksums](https://github.com/somebody-01/Xournal-Personal-Edition/releases/tag/v1.0.9) · [Changelog](CHANGELOG.md#english)
 
-## v1.0.8 keeps embedded recordings when you save
+## Upgrade directly to v1.0.9
+
+If you used the Windows installer for any Personal Edition release from **v1.0.0 through v1.0.8**, you can upgrade in place. For example, you can go **directly from v1.0.6 to v1.0.9** without uninstalling or installing v1.0.7 and v1.0.8 first.
+
+1. Back up your notebooks and external attachments. If you have unsaved changes in an older version, use **Save As** to keep a separate copy and retain the original. Close all Personal Edition windows.
+2. Run the v1.0.9 installer. On the **确认原地升级** (Confirm in-place upgrade) page, check the installed version, target version, installation folder and who the app is installed for.
+3. Choose **确认升级** (Confirm upgrade). Setup preserves the folder, installation scope, notebooks, settings, plugins and existing desktop and Start menu shortcuts. Choose **取消** (Cancel) to keep the older version.
+
+Setup checks the original installation records and program files. It stops if it cannot identify the installed version, finds modified program files or detects a downgrade. Leave the installation folder intact and review the message before retrying.
+
+## Save and copy embedded recordings
 
 Even in notebooks without a PDF or full-page image background, **Save** (`Ctrl+S`), **Save As** and autosave keep recordings already embedded in the `.xopp` file. Pen strokes, highlights and text retain their recording timestamps. Existing embedded PDFs and annotations stay in place, so you can keep working without importing the PDF again.
 
-Cutting and pasting strokes within the same open notebook keeps their embedded recordings. While a selection contains embedded audio, the autosave timer defers the save. Deselect the items and wait for the next interval, or press `Ctrl+S` to save immediately.
+**Copy or cut between notebooks.** In v1.0.9, select strokes, highlights or text with embedded recordings and press `Ctrl+C` or `Ctrl+X`. Switch to the destination notebook, press `Ctrl+V` and save. The destination keeps its own copy of the recordings and their timestamps. If you use two windows, run v1.0.9 in both. Keep Personal Edition running and leave the clipboard contents intact until you paste.
+
+One transfer can include up to 1,024 recordings, with a combined limit of 256 MiB including recording metadata. If the selection exceeds these limits or fails validation during copying, cutting leaves the original selection intact. On save, the app checks the length and CRC-32 checksum of embedded recordings. If a check fails, it stops the save to protect the original notebook.
 
 **Check how your recordings are stored before backing up.** Older notebooks may link to separate audio files. Saving leaves those links intact and does not embed the files. Back up the audio files alongside your notebook. If a recording was lost after saving in an older version, look for the original audio or a backup that still contains it. Upgrading alone cannot restore a lost recording.
 
@@ -30,6 +42,7 @@ Legacy `.xoj` export works as before.
 
 ## Selection, text and saving
 
+- **Keep selected items in recovery files.** Autosave waits while items are selected or you drag with the Vertical Space tool. It retries at the next interval after you deselect the items or finish dragging. Pressing `Ctrl+S` finishes the current selection or spacing adjustment before saving. If autosave fails, the app keeps the last usable recovery file and retries at a later interval.
 - **Drag an entire object after selecting part of it.** Draw a selection rectangle across a stroke or over part of a text box or image, then drag the selection. Lasso selection works as before.
 - **Format text.** Click **Aa** beside the `T` tool or press `Ctrl+Shift+F` to choose the font, size and text color. The style applies to the whole text box. Custom layouts with a font button keep that button.
 - **Close without saving.** In Simplified Chinese, choose **不保存** to leave the last saved version intact or **取消** to keep editing.
@@ -76,9 +89,5 @@ The medium pen on the toolbar is 0.73 mm. The red pen shortcut stores its own 0.
 ## Updates and removal
 
 Each time the main window opens, Personal Edition checks GitHub for a new stable release in the background. It asks before opening the download link in your browser. Nothing is installed automatically. You can also choose **Help → 检查更新** (Check for updates) to open the [releases page](https://github.com/somebody-01/Xournal-Personal-Edition/releases). Command-line exports run without update prompts.
-
-**Before upgrading from v1.0.7**, back up the original `.xopp` files that contain recordings. If you have unsaved edits in the older version, use **Save As** to keep a separate copy of your changes and retain the original. Close Personal Edition and run the v1.0.8 installer. On the **确认原地升级** (Confirm in-place upgrade) page, check the installation folder and who the app is installed for, then click **确认升级** (Confirm upgrade). Setup keeps your notebooks, settings and plugins. Your desktop and Start menu shortcuts stay in place.
-
-Only copies of Personal Edition v1.0.7 installed with the setup wizard support this upgrade. For older versions, uninstall Personal Edition before installing the new version. You can keep the official edition.
 
 To uninstall, save your notes and close Personal Edition. Remove **Xournal++ Personal** under **Windows Settings → Apps → Installed apps**. Your notebooks and personal settings stay in place.

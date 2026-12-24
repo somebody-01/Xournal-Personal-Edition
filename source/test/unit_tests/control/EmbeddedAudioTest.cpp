@@ -249,6 +249,108 @@ TEST_F(EmbeddedAudioTest, TruncatedRecordingCannotReplaceExistingJournal) {
     }
 }
 
+TEST_F(EmbeddedAudioTest, SameLengthReplacementCannotOverwriteTheOriginalRecording) {
+    for (const bool withPdf: {false, true}) {
+        SCOPED_TRACE(withPdf);
+        ASSERT_NO_FATAL_FAILURE(makeJournal(withPdf, true));
+        const auto original = bytes(journal);
+        ASSERT_TRUE(original);
+        LoadHandler reader;
+        auto doc = reader.loadDocument(journal);
+        ASSERT_TRUE(doc) << reader.getLastError();
+        ASSERT_EQ(doc->getAudioAttachments().size(), 1U);
+        SaveHandler writer;
+        writer.prepareSave(doc.get(), journal);
+        const auto path = *doc->getAudioAttachments().front().source;
+        auto changed = bytes(path);
+        ASSERT_TRUE(changed && !changed->empty());
+        changed->back() ^= 1;
+        {
+            std::ofstream out(path, std::ios::binary);
+            out << *changed;
+            out.close();
+            ASSERT_TRUE(out);
+        }
+        ASSERT_EQ(fs::file_size(path), doc->getAudioAttachments().front().originalSize);
+        writer.saveTo(journal);
+        EXPECT_FALSE(writer.getErrorMessage().empty());
+        EXPECT_EQ(bytes(journal), original);
+    }
+}
+
+TEST_F(EmbeddedAudioTest, UsesExactZipMemberNameForLegacyRecordings) {
+    for (const std::string member: {R"(attachments\clip.ogg)", "attachments//clip.ogg"}) {
+        SCOPED_TRACE(member);
+        const auto xml = folder / "legacy.xml";
+        {
+            std::ofstream out(xml);
+            out << R"(<xournal fileversion="4"><audio fn=")" << member << R"("/>
+                   <page width="600" height="800"><background type="solid" color="#ffffffff" style="lined"/>
+                   <layer><stroke tool="pen" width="1" color="#000000ff" ts="237" fn=")"
+                << member << R"(">1 2 3 4</stroke></layer></page></xournal>)";
+            out.close();
+            ASSERT_TRUE(out);
+        }
+        {
+            JournalPackage package(journal);
+            package.addFile("content.xml", xml);
+            package.addFile(member, recording);
+            package.commit();
+        }
+        ASSERT_NO_FATAL_FAILURE(resave(journal, journal, false));
+        LoadHandler reader;
+        auto doc = reader.loadDocument(journal);
+        ASSERT_TRUE(doc) << reader.getLastError();
+        ASSERT_EQ(doc->getAudioAttachments().size(), 1U);
+        const auto items = doc->getPage(0)->getSelectedLayer()->getElementsView();
+        ASSERT_EQ(items.size(), 1U);
+        const auto* stroke = dynamic_cast<const Stroke*>(items.front());
+        ASSERT_NE(stroke, nullptr);
+        EXPECT_EQ(stroke->getTimestamp(), 237U);
+        EXPECT_FALSE(stroke->hasExternalAudioLink());
+        EXPECT_EQ(bytes(stroke->getAudioFilename()), bytes(recording));
+    }
+}
+
+TEST_F(EmbeddedAudioTest, ValidatesTheLastChunkOfAMultiChunkAttachment) {
+    const auto xml = folder / "fixture.xml";
+    const auto payload = folder / "payload.bin";
+    // Opaque test bytes, larger than a single read and deliberately not block-aligned.
+    const std::string data(2 * 1024 * 1024 + 73, 'z');
+    {
+        std::ofstream(xml) << R"(<xournal fileversion="4"><audio fn="attachments/data"/>
+            <page width="600" height="800"><background type="solid" color="#ffffffff" style="lined"/>
+            <layer/></page></xournal>)";
+        std::ofstream(payload, std::ios::binary) << data;
+        JournalPackage package(journal);
+        package.addFile("content.xml", xml);
+        package.addFile("attachments/data", payload);
+        package.commit();
+    }
+    ASSERT_NO_FATAL_FAILURE(resave(journal, journal, false));
+    const auto original = bytes(journal);
+    ASSERT_TRUE(original);
+    LoadHandler reader;
+    auto doc = reader.loadDocument(journal);
+    ASSERT_TRUE(doc) << reader.getLastError();
+    ASSERT_EQ(doc->getAudioAttachments().size(), 1U);
+    const auto path = *doc->getAudioAttachments().front().source;
+    ASSERT_EQ(bytes(path), data);
+
+    SaveHandler writer;
+    writer.prepareAutosave(doc.get(), journal);
+    {
+        std::fstream file(path, std::ios::in | std::ios::out | std::ios::binary);
+        file.seekp(-1, std::ios::end);
+        file.put('x');
+        file.close();
+        ASSERT_TRUE(file);
+    }
+    writer.saveTo(journal);
+    EXPECT_FALSE(writer.getErrorMessage().empty());
+    EXPECT_EQ(bytes(journal), original);
+}
+
 TEST_F(EmbeddedAudioTest, MissingEmbeddedFileCannotReplacePreviousSaveOrLeakIntoNextDocument) {
     fs::copy_file(fixtures / "audioAttachment/new.xopp", journal);
     const auto original = bytes(journal);
