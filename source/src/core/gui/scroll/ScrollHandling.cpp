@@ -13,6 +13,48 @@
 #include <windowsx.h>
 
 namespace {
+// GTK 3 expands both overlay scrollbars on pen hover, even in the middle
+// of the page, and collapses them on the next motion with the tip down.
+// Clear that hover before painting. Notify only the scroller so GTK resets
+// its own indicator state and timers without sending a leave to the canvas.
+void clearTabletIndicatorHover(GtkWidget*, GdkEvent* event, GtkScrolledWindow* scroller) {
+    if (event->type != GDK_MOTION_NOTIFY ||
+        (event->motion.state & (GDK_BUTTON1_MASK | GDK_BUTTON2_MASK | GDK_BUTTON3_MASK))) {
+        return;
+    }
+    auto* device = gdk_event_get_source_device(event);
+    if (!device) {
+        return;
+    }
+    const auto source = gdk_device_get_source(device);
+    if (source != GDK_SOURCE_PEN && source != GDK_SOURCE_ERASER) {
+        return;
+    }
+    auto* window = gtk_widget_get_window(GTK_WIDGET(scroller));
+    if (!window || !gtk_scrolled_window_get_overlay_scrolling(scroller)) {
+        return;
+    }
+    // GTK can also disable overlays globally. Only undo the dual hover.
+    const auto hovering = [](GtkWidget* bar) {
+        return gtk_style_context_has_class(gtk_widget_get_style_context(bar), "hovering");
+    };
+    if (!hovering(gtk_scrolled_window_get_hscrollbar(scroller)) ||
+        !hovering(gtk_scrolled_window_get_vscrollbar(scroller))) {
+        return;
+    }
+
+    auto* leave = gdk_event_new(GDK_LEAVE_NOTIFY);
+    leave->crossing.window = GDK_WINDOW(g_object_ref(window));
+    leave->crossing.send_event = true;
+    leave->crossing.time = event->motion.time;
+    leave->crossing.detail = GDK_NOTIFY_NONLINEAR;
+    gdk_event_set_device(leave, gdk_event_get_device(event));
+    gdk_event_set_source_device(leave, device);
+    gboolean handled = false;
+    g_signal_emit_by_name(scroller, "leave-notify-event", leave, &handled);
+    gdk_event_free(leave);
+}
+
 struct NotebookWheelTarget {
     GtkWidget* viewport;
     UINT32 syncedPen = 0;
@@ -154,6 +196,10 @@ void ScrollHandling::init(GtkWidget* xournal, Layout* layout) {
     this->xournal = xournal;
     this->layout = layout;
 #if defined(GDK_WINDOWING_WIN32) && GTK_MAJOR_VERSION == 3
+    if (auto* scroller = gtk_widget_get_ancestor(xournal, GTK_TYPE_SCROLLED_WINDOW)) {
+        g_signal_connect_object(xournal, "event-after", G_CALLBACK(clearTabletIndicatorHover), scroller,
+                                GConnectFlags(0));
+    }
     auto* target = new NotebookWheelTarget{gtk_widget_get_parent(xournal)};
     gdk_window_add_filter(nullptr, routeNotebookWheel, target);
     g_signal_connect(target->viewport, "destroy", G_CALLBACK(+[](GtkWidget*, gpointer data) {
